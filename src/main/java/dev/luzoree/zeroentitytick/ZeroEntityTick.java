@@ -17,6 +17,8 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean HIDE_BLOCK_ENTITIES = true;
     public static volatile boolean DISABLE_PARTICLES = true;
     public static volatile boolean DISABLE_WEATHER_VISUALS = true;
+    public static volatile boolean DISABLE_SKY_AND_CLOUDS = true;
+    public static volatile boolean HIDE_FIRST_PERSON_HAND = true;
 
     private static Path getConfigPath() {
         return FabricLoader.getInstance().getConfigDir().resolve("zeroentitytick.properties");
@@ -46,6 +48,8 @@ public final class ZeroEntityTick implements ModInitializer {
         HIDE_ALL_ENTITIES = Boolean.parseBoolean(properties.getProperty(
                 "hideAllEntities", properties.getProperty("hideNonPlayerEntities", "true")));
         HIDE_BLOCK_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideBlockEntities", "true"));
+        DISABLE_SKY_AND_CLOUDS = Boolean.parseBoolean(properties.getProperty("disableSkyAndClouds", "true"));
+        HIDE_FIRST_PERSON_HAND = Boolean.parseBoolean(properties.getProperty("hideFirstPersonHand", "true"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -60,6 +64,8 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("disableNonPlayerEntityTicks", Boolean.toString(DISABLE_NON_PLAYER_ENTITY_TICKS));
         properties.setProperty("hideAllEntities", Boolean.toString(HIDE_ALL_ENTITIES));
         properties.setProperty("hideBlockEntities", Boolean.toString(HIDE_BLOCK_ENTITIES));
+        properties.setProperty("disableSkyAndClouds", Boolean.toString(DISABLE_SKY_AND_CLOUDS));
+        properties.setProperty("hideFirstPersonHand", Boolean.toString(HIDE_FIRST_PERSON_HAND));
 
         Path path = getConfigPath();
         try {
@@ -70,5 +76,17 @@ public final class ZeroEntityTick implements ModInitializer {
         } catch (IOException exception) {
             System.err.println("[ZeroEntityTick] Could not save config: " + exception.getMessage());
         }
+    }
+
+    public static synchronized void resetDefaults() {
+        DISABLE_MOB_TICKS = true;
+        DISABLE_NON_PLAYER_ENTITY_TICKS = true;
+        HIDE_ALL_ENTITIES = true;
+        HIDE_BLOCK_ENTITIES = true;
+        DISABLE_PARTICLES = true;
+        DISABLE_WEATHER_VISUALS = true;
+        DISABLE_SKY_AND_CLOUDS = true;
+        HIDE_FIRST_PERSON_HAND = true;
+        saveConfig();
     }
 }
