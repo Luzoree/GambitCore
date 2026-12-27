@@ -9,6 +9,7 @@
   ],
   "client": [
     "EntityRenderDispatcherMixin",
+    "BlockEntityRenderDispatcherMixin",
     "ParticleManagerMixin",
     "WorldRendererMixin",
     "ClientWorldTickMixin",
