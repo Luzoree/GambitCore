@@ -12,6 +12,7 @@
     "BlockEntityRenderDispatcherMixin",
     "ParticleManagerMixin",
     "WorldRendererMixin",
+    "GameRendererMixin",
     "ClientWorldTickMixin",
     "OptionsScreenMixin"
   ],
