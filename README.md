@@ -1,35 +1,35 @@
-# ZeroEntityTick
+# ZeroEntityTick 1.2.0
 
-A deliberately aggressive FPS mod for Minecraft Java 1.20.1 + Fabric, made by Luzoree. No Vulkan is used or required.
+An intentionally aggressive FPS mod for Minecraft Java 1.20.1 + Fabric. No Vulkan is required.
 
-## In-game settings
+## Open the in-game controls
 
-Open **Options** and press **ZeroEntityTick**. Each setting has an ON/OFF button and is saved immediately to:
+Open **Options > ZeroEntityTick**. ON means that the selected vanilla visual or processing path is disabled. Changes save automatically to:
 
 `config/zeroentitytick.properties`
 
-| Setting | Default | Effect |
-|---|---:|---|
-| `disableParticles` | `true` | Prevents standard Minecraft particles from being added. |
-| `disableWeatherVisuals` | `true` | Skips the vanilla rain/snow rendering pass; it does not change actual weather state. |
-| `disableMobTicks` | `true` | Cancels `MobEntity.tick()`, including normal mob AI/ticking. |
-| `disableNonPlayerEntityTicks` | `true` | Skips ticking for all non-player entities on client and logical/server worlds where the mod is installed. |
-| `hideNonPlayerEntities` | `true` | Skips vanilla rendering for non-player entities. |
+All max-FPS options default to ON:
+- Stop standard particle creation and particle rendering.
+- Skip vanilla rain and snow rendering.
+- Skip sky, sun, moon, stars and cloud rendering.
+- Stop vanilla mob tick and AI.
+- Stop ticking non-player entities in the client world.
+- Skip rendering every entity through the vanilla EntityRenderDispatcher, including player models, dropped items and projectiles.
+- Skip all vanilla block-entity models such as chest, furnace and sign models.
+- Skip first-person hand and held-item rendering.
 
-## Important gameplay effects and limitations
+## Important limitations
 
-- This is an aggressive performance preset, not a normal survival-friendly configuration.
-- Stopping non-player entity ticks freezes mobs, dropped items, arrows/projectiles, XP orbs, vehicles, and other non-player entities. Some may stop moving, despawning, animating, or updating. Turn this setting OFF if gameplay interactions break.
-- The mob tick switch remains separate, so mobs can stay frozen even after the all-non-player-entity switch is turned OFF.
-- Hiding non-player entities also hides dropped items, arrows, item frames, boats, minecarts, and XP orbs when they use the vanilla entity dispatcher.
-- Weather rendering and particles are client-side visual optimizations. The mod does not alter the server weather state.
-- On a multiplayer server, server-side entity ticking is only affected if the mod is installed on that server. The client-side setting still stops client-world entity updates and rendering locally.
-- Third-party mods can use custom renderers, particles, or ticking paths that bypass vanilla hooks.
-- No fixed FPS increase is guaranteed. Gains depend on the device, world, render distance, and bottleneck.
+- This is an extreme visual/gameplay configuration, not a normal survival-friendly mod.
+- Non-player entities may freeze and stop moving, despawning, animating, or updating.
+- Hiding block entities also makes their models invisible; their block positions remain.
+- A block entity or entity rendered by a third-party mod through a custom renderer may bypass vanilla hooks.
+- This mod does not guarantee a specific FPS increase; results depend on hardware, driver, world, and settings.
+- CI build success confirms compilation and packaging only. A real launch test is still required on the target launcher/device.
 
-## Target versions
+## Compatibility target
 
-- Minecraft: 1.20.1
-- Fabric Loader: 0.15.11 or newer
-- Java: 17
-- No Vulkan dependency
+- Minecraft 1.20.1
+- Fabric Loader 0.15.11+
+- Java 17
+- No Vulkan
