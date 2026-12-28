@@ -20,6 +20,7 @@ Current controls:
 - Block Entity Render Killer: skips vanilla block-entity models.
 - First-Person Hand & Item Killer: skips first-person hand and held-item rendering.
 - Audio Killer: stops Minecraft soundtrack playback. It does not mute ordinary sound effects.
+- Animation Killer: skips vanilla living-entity model pose calculations. This is not a universal animation switch for every third-party renderer or every animated block.
 
 ## Important limitations
 
