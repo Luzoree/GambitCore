@@ -10,10 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/**
- * Internal implementation class retained from the proven ZeroEntityTick base.
- * Public mod identity is GambitCore.
- */
+/** Internal implementation class retained from the proven ZeroEntityTick base. Public identity is GambitCore. */
 public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean DISABLE_MOB_TICKS = true;
     public static volatile boolean DISABLE_NON_PLAYER_ENTITY_TICKS = true;
@@ -24,6 +21,7 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean DISABLE_SKY_AND_CLOUDS = true;
     public static volatile boolean HIDE_FIRST_PERSON_HAND = true;
     public static volatile boolean DISABLE_MUSIC = true;
+    public static volatile boolean DISABLE_LIVING_ANIMATIONS = true;
 
     private static Path getConfigPath() {
         return FabricLoader.getInstance().getConfigDir().resolve("gambitcore.properties");
@@ -50,12 +48,12 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_WEATHER_VISUALS = Boolean.parseBoolean(properties.getProperty("disableWeatherVisuals", "true"));
         DISABLE_MOB_TICKS = Boolean.parseBoolean(properties.getProperty("disableMobTicks", "true"));
         DISABLE_NON_PLAYER_ENTITY_TICKS = Boolean.parseBoolean(properties.getProperty("disableNonPlayerEntityTicks", "true"));
-        HIDE_ALL_ENTITIES = Boolean.parseBoolean(properties.getProperty(
-                "hideAllEntities", properties.getProperty("hideNonPlayerEntities", "true")));
+        HIDE_ALL_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideAllEntities", "true"));
         HIDE_BLOCK_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideBlockEntities", "true"));
         DISABLE_SKY_AND_CLOUDS = Boolean.parseBoolean(properties.getProperty("disableSkyAndClouds", "true"));
         HIDE_FIRST_PERSON_HAND = Boolean.parseBoolean(properties.getProperty("hideFirstPersonHand", "true"));
         DISABLE_MUSIC = Boolean.parseBoolean(properties.getProperty("disableMusic", "true"));
+        DISABLE_LIVING_ANIMATIONS = Boolean.parseBoolean(properties.getProperty("disableLivingAnimations", "true"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -73,6 +71,7 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("disableSkyAndClouds", Boolean.toString(DISABLE_SKY_AND_CLOUDS));
         properties.setProperty("hideFirstPersonHand", Boolean.toString(HIDE_FIRST_PERSON_HAND));
         properties.setProperty("disableMusic", Boolean.toString(DISABLE_MUSIC));
+        properties.setProperty("disableLivingAnimations", Boolean.toString(DISABLE_LIVING_ANIMATIONS));
 
         Path path = getConfigPath();
         try {
@@ -95,6 +94,7 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_SKY_AND_CLOUDS = true;
         HIDE_FIRST_PERSON_HAND = true;
         DISABLE_MUSIC = true;
+        DISABLE_LIVING_ANIMATIONS = true;
         saveConfig();
     }
 }
