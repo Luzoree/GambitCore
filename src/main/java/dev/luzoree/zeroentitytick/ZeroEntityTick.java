@@ -10,6 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
+/**
+ * Internal implementation class retained from the proven ZeroEntityTick base.
+ * Public mod identity is GambitCore.
+ */
 public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean DISABLE_MOB_TICKS = true;
     public static volatile boolean DISABLE_NON_PLAYER_ENTITY_TICKS = true;
@@ -19,9 +23,10 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean DISABLE_WEATHER_VISUALS = true;
     public static volatile boolean DISABLE_SKY_AND_CLOUDS = true;
     public static volatile boolean HIDE_FIRST_PERSON_HAND = true;
+    public static volatile boolean DISABLE_MUSIC = true;
 
     private static Path getConfigPath() {
-        return FabricLoader.getInstance().getConfigDir().resolve("zeroentitytick.properties");
+        return FabricLoader.getInstance().getConfigDir().resolve("gambitcore.properties");
     }
 
     @Override
@@ -37,7 +42,7 @@ public final class ZeroEntityTick implements ModInitializer {
             try (Reader reader = Files.newBufferedReader(path)) {
                 properties.load(reader);
             } catch (IOException | IllegalArgumentException exception) {
-                System.err.println("[ZeroEntityTick] Could not read config; using max-FPS defaults: " + exception.getMessage());
+                System.err.println("[GambitCore] Could not read config; using max-FPS defaults: " + exception.getMessage());
             }
         }
 
@@ -50,6 +55,7 @@ public final class ZeroEntityTick implements ModInitializer {
         HIDE_BLOCK_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideBlockEntities", "true"));
         DISABLE_SKY_AND_CLOUDS = Boolean.parseBoolean(properties.getProperty("disableSkyAndClouds", "true"));
         HIDE_FIRST_PERSON_HAND = Boolean.parseBoolean(properties.getProperty("hideFirstPersonHand", "true"));
+        DISABLE_MUSIC = Boolean.parseBoolean(properties.getProperty("disableMusic", "true"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -66,15 +72,16 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("hideBlockEntities", Boolean.toString(HIDE_BLOCK_ENTITIES));
         properties.setProperty("disableSkyAndClouds", Boolean.toString(DISABLE_SKY_AND_CLOUDS));
         properties.setProperty("hideFirstPersonHand", Boolean.toString(HIDE_FIRST_PERSON_HAND));
+        properties.setProperty("disableMusic", Boolean.toString(DISABLE_MUSIC));
 
         Path path = getConfigPath();
         try {
             Files.createDirectories(path.getParent());
             try (Writer writer = Files.newBufferedWriter(path)) {
-                properties.store(writer, "ZeroEntityTick settings. Options > ZeroEntityTick.");
+                properties.store(writer, "GambitCore settings. Options > GambitCore.");
             }
         } catch (IOException exception) {
-            System.err.println("[ZeroEntityTick] Could not save config: " + exception.getMessage());
+            System.err.println("[GambitCore] Could not save config: " + exception.getMessage());
         }
     }
 
@@ -87,6 +94,7 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_WEATHER_VISUALS = true;
         DISABLE_SKY_AND_CLOUDS = true;
         HIDE_FIRST_PERSON_HAND = true;
+        DISABLE_MUSIC = true;
         saveConfig();
     }
 }
