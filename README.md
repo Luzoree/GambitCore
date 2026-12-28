@@ -1,35 +1,40 @@
-# ZeroEntityTick 1.2.0
+# GambitCore
 
-An intentionally aggressive FPS mod for Minecraft Java 1.20.1 + Fabric. No Vulkan is required.
+**GambitCore** is the core performance mod for the **LYUBOMIR GAMBIT — MAX FPS** modpack.
 
-## Open the in-game controls
+A deliberately aggressive Minecraft Java 1.20.1 + Fabric performance-control mod. It does not require Vulkan.
 
-Open **Options > ZeroEntityTick**. ON means that the selected vanilla visual or processing path is disabled. Changes save automatically to:
+## In-game controls
 
-`config/zeroentitytick.properties`
+Open **Options > GambitCore**. Each control can be switched independently. **ON** means the selected vanilla work is disabled. Settings save automatically to:
 
-All max-FPS options default to ON:
-- Stop standard particle creation and particle rendering.
-- Skip vanilla rain and snow rendering.
-- Skip sky, sun, moon, stars and cloud rendering.
-- Stop vanilla mob tick and AI.
-- Stop ticking non-player entities in the client world.
-- Skip rendering every entity through the vanilla EntityRenderDispatcher, including player models, dropped items and projectiles.
-- Skip all vanilla block-entity models such as chest, furnace and sign models.
-- Skip first-person hand and held-item rendering.
+`config/gambitcore.properties`
+
+Current controls:
+- Particle Killer: blocks vanilla particle creation and rendering.
+- Weather Killer: skips vanilla rain and snow rendering.
+- Sky & Clouds Killer: skips vanilla sky and cloud rendering.
+- Mob AI & Tick Killer: stops vanilla mob ticking.
+- Non-Player Entity Tick Killer: stops client-world ticking for non-player entities.
+- Entity Render Killer: skips vanilla entity rendering, including players.
+- Block Entity Render Killer: skips vanilla block-entity models.
+- First-Person Hand & Item Killer: skips first-person hand and held-item rendering.
+- Audio Killer: stops Minecraft soundtrack playback. It does not mute ordinary sound effects.
 
 ## Important limitations
 
-- This is an extreme visual/gameplay configuration, not a normal survival-friendly mod.
-- Non-player entities may freeze and stop moving, despawning, animating, or updating.
-- Hiding block entities also makes their models invisible; their block positions remain.
-- A block entity or entity rendered by a third-party mod through a custom renderer may bypass vanilla hooks.
-- This mod does not guarantee a specific FPS increase; results depend on hardware, driver, world, and settings.
-- CI build success confirms compilation and packaging only. A real launch test is still required on the target launcher/device.
+- This is an extreme visual/gameplay configuration, not a normal survival-friendly setup.
+- Disabling entity ticks can freeze entities and stop movement, AI, despawning, and updates.
+- Hiding entity or block-entity models makes them invisible; it does not remove their world data.
+- Third-party mods with custom render/tick paths may bypass vanilla hooks.
+- No fixed FPS gain is promised. Results depend on device, driver, world, resolution, and settings.
+- A successful CI build only confirms compilation and packaging. A real PojavLauncher launch test is still required.
+- Shader compatibility is not yet certified; test each toggle independently with the shader you use.
 
 ## Compatibility target
 
 - Minecraft 1.20.1
 - Fabric Loader 0.15.11+
 - Java 17
-- No Vulkan
+- Android / PojavLauncher target
+- No Vulkan requirement
