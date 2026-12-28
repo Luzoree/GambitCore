@@ -15,7 +15,8 @@
     "GameRendererMixin",
     "ClientWorldTickMixin",
     "OptionsScreenMixin",
-    "MusicTrackerMixin"
+    "MusicTrackerMixin",
+    "LivingEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
