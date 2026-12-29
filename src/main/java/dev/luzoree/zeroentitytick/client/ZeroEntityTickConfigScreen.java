@@ -146,14 +146,12 @@ public final class ZeroEntityTickConfigScreen extends Screen {
                 value -> ZeroEntityTick.SMART_CHUNK_CONTROLLER = value, x, y, width);
         addToggle("ITEM RENDER KILLER", "Hides dropped items only; broad entity hide takes priority", () -> ZeroEntityTick.ITEM_RENDER_KILLER,
                 value -> ZeroEntityTick.ITEM_RENDER_KILLER = value, x, y + gap, width);
-        addToggle("GUI ANIMATION KILLER", "Skips vanilla screen backdrop rendering", () -> ZeroEntityTick.GUI_ANIMATION_KILLER,
+        addToggle("GUI BACKDROP KILLER", "Skips vanilla screen backdrop rendering", () -> ZeroEntityTick.GUI_ANIMATION_KILLER,
                 value -> ZeroEntityTick.GUI_ANIMATION_KILLER = value, x, y + gap * 2, width);
         addToggle("FOG CONTROLLER", "Disables vanilla fog; paused while Iris is detected", () -> ZeroEntityTick.FOG_CONTROLLER,
                 value -> ZeroEntityTick.FOG_CONTROLLER = value, x, y + gap * 3, width);
-        addToggle("VANILLA LIGHTING", "Turns off vanilla ambient occlusion; Iris guarded", () -> ZeroEntityTick.VANILLA_LIGHTING_CONTROLLER,
-                value -> ZeroEntityTick.VANILLA_LIGHTING_CONTROLLER = value, x, y + gap * 4, width);
         addToggle("SHADER GUARD SYSTEM", "Detects Iris and blocks risky vanilla overrides", () -> ZeroEntityTick.SHADER_GUARD,
-                value -> ZeroEntityTick.SHADER_GUARD = value, x, y + gap * 5, width);
+                value -> ZeroEntityTick.SHADER_GUARD = value, x, y + gap * 4, width);
     }
 
     private void addToggle(String title, String description, BooleanSupplier current,
@@ -202,7 +200,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
             drawInfo(context, mainX, 83, "DEVICE PROFILE", "Minecraft 1.20.1  |  Fabric  |  Java 17", "No Vulkan requirement. Renderer remains user-selected.");
         } else if (tab == 6) {
             context.drawTextWithShadow(this.textRenderer, "INDEPENDENT PERFORMANCE SWITCHES", mainX + 5, 79, RED_BRIGHT);
-            context.drawTextWithShadow(this.textRenderer, "Shader detected: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES (IRIS)" : "NO"), mainX + 5, 265, MUTED);
+            context.drawTextWithShadow(this.textRenderer, "Iris detected: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES" : "NO"), mainX + 5, 265, MUTED);
             context.drawTextWithShadow(this.textRenderer, "Settings autosave to gambitcore.properties.", mainX + 5, 277, MUTED);
         } else if (tab == 3) {
             drawInfo(context, mainX, 55, "VANILLA MODEL ANIMATION", "Disables selected vanilla living-model pose calculations.", "Modded entity and shader behavior may differ.");
@@ -218,7 +216,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         int y = 78;
         context.drawTextWithShadow(this.textRenderer, "PERFORMANCE PROFILE", x + 6, y, RED_BRIGHT);
         context.drawTextWithShadow(this.textRenderer, "EXTREME / MAX FPS", x + 6, y + 17, WHITE);
-        context.drawTextWithShadow(this.textRenderer, "16 independent control switches", x + 6, y + 34, MUTED);
+        context.drawTextWithShadow(this.textRenderer, "15 independent control switches", x + 6, y + 34, MUTED);
         context.drawTextWithShadow(this.textRenderer, "Vanilla visual workload reduction", x + 6, y + 47, MUTED);
         context.drawTextWithShadow(this.textRenderer, "Choose a preset:", x + 6, y + 75, WHITE);
         context.drawTextWithShadow(this.textRenderer, "EXTREME: all current killers ON", x + 6, y + 119, MUTED);
