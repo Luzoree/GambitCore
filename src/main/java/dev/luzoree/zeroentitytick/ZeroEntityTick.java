@@ -22,6 +22,13 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean HIDE_FIRST_PERSON_HAND = true;
     public static volatile boolean DISABLE_MUSIC = true;
     public static volatile boolean DISABLE_LIVING_ANIMATIONS = true;
+    public static volatile boolean SMART_CHUNK_CONTROLLER = true;
+    public static volatile boolean ITEM_RENDER_KILLER = false;
+    public static volatile boolean GUI_ANIMATION_KILLER = false;
+    public static volatile boolean FOG_CONTROLLER = false;
+    public static volatile boolean VANILLA_LIGHTING_CONTROLLER = false;
+    public static volatile boolean SHADER_GUARD = true;
+    public static volatile boolean SHADER_ACTIVE = false;
 
     private static Path getConfigPath() {
         return FabricLoader.getInstance().getConfigDir().resolve("gambitcore.properties");
@@ -54,6 +61,12 @@ public final class ZeroEntityTick implements ModInitializer {
         HIDE_FIRST_PERSON_HAND = Boolean.parseBoolean(properties.getProperty("hideFirstPersonHand", "true"));
         DISABLE_MUSIC = Boolean.parseBoolean(properties.getProperty("disableMusic", "true"));
         DISABLE_LIVING_ANIMATIONS = Boolean.parseBoolean(properties.getProperty("disableLivingAnimations", "true"));
+        SMART_CHUNK_CONTROLLER = Boolean.parseBoolean(properties.getProperty("smartChunkController", "true"));
+        ITEM_RENDER_KILLER = Boolean.parseBoolean(properties.getProperty("itemRenderKiller", "false"));
+        GUI_ANIMATION_KILLER = Boolean.parseBoolean(properties.getProperty("guiAnimationKiller", "false"));
+        FOG_CONTROLLER = Boolean.parseBoolean(properties.getProperty("fogController", "false"));
+        VANILLA_LIGHTING_CONTROLLER = Boolean.parseBoolean(properties.getProperty("vanillaLightingController", "false"));
+        SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -72,6 +85,12 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("hideFirstPersonHand", Boolean.toString(HIDE_FIRST_PERSON_HAND));
         properties.setProperty("disableMusic", Boolean.toString(DISABLE_MUSIC));
         properties.setProperty("disableLivingAnimations", Boolean.toString(DISABLE_LIVING_ANIMATIONS));
+        properties.setProperty("smartChunkController", Boolean.toString(SMART_CHUNK_CONTROLLER));
+        properties.setProperty("itemRenderKiller", Boolean.toString(ITEM_RENDER_KILLER));
+        properties.setProperty("guiAnimationKiller", Boolean.toString(GUI_ANIMATION_KILLER));
+        properties.setProperty("fogController", Boolean.toString(FOG_CONTROLLER));
+        properties.setProperty("vanillaLightingController", Boolean.toString(VANILLA_LIGHTING_CONTROLLER));
+        properties.setProperty("shaderGuard", Boolean.toString(SHADER_GUARD));
 
         Path path = getConfigPath();
         try {
@@ -95,6 +114,12 @@ public final class ZeroEntityTick implements ModInitializer {
         HIDE_FIRST_PERSON_HAND = true;
         DISABLE_MUSIC = true;
         DISABLE_LIVING_ANIMATIONS = true;
+        SMART_CHUNK_CONTROLLER = true;
+        ITEM_RENDER_KILLER = false;
+        GUI_ANIMATION_KILLER = false;
+        FOG_CONTROLLER = false;
+        VANILLA_LIGHTING_CONTROLLER = false;
+        SHADER_GUARD = true;
         saveConfig();
     }
 }
