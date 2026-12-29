@@ -1,14 +1,16 @@
-name: Build ZeroEntityTick
+name: Build GambitCore
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - gambitcore-dev
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,10 +23,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.6'
-      - name: Build ZeroEntityTick
+      - name: Build GambitCore
         run: gradle build
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ZeroEntityTick-Fabric-1.20.1
+          name: GambitCore-Fabric-1.20.1
           path: build/libs/*.jar

@@ -17,8 +17,8 @@ public abstract class OptionsScreenMixin extends Screen {
     }
 
     @Inject(method = "init()V", at = @At("TAIL"))
-    private void zeroentitytick$addSettingsButton(CallbackInfo ci) {
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("ZeroEntityTick"), button ->
+    private void gambitcore$addSettingsButton(CallbackInfo ci) {
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("GambitCore"), button ->
                 this.client.setScreen(new ZeroEntityTickConfigScreen((Screen) (Object) this)))
                 .dimensions(8, this.height - 28, 132, 20).build());
     }

@@ -3,18 +3,23 @@
   "minVersion": "0.8",
   "package": "dev.luzoree.zeroentitytick.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": [
-    "MobEntityMixin",
-    "WorldEntityTickMixin"
-  ],
   "client": [
+    "MobEntityMixin",
+    "WorldEntityTickMixin",
     "EntityRenderDispatcherMixin",
     "BlockEntityRenderDispatcherMixin",
     "ParticleManagerMixin",
     "WorldRendererMixin",
     "GameRendererMixin",
     "ClientWorldTickMixin",
-    "OptionsScreenMixin"
+    "OptionsScreenMixin",
+    "MusicTrackerMixin",
+    "LivingEntityRendererMixin",
+    "ItemRenderKillerMixin",
+    "ShaderGuardClientMixin",
+    "VanillaFogControllerMixin",
+    "GuiAnimationKillerMixin",
+    "FpsUncapMixin"
   ],
   "injectors": {
     "defaultRequire": 1

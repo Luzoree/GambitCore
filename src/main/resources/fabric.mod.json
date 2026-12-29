@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "zeroentitytick",
+  "id": "gambitcore",
   "version": "${version}",
-  "name": "ZeroEntityTick",
-  "description": "Aggressive FPS optimization with in-game ON/OFF settings for mobs, entities, particles, and weather.",
+  "name": "GambitCore",
+  "description": "Aggressive, individually configurable FPS controls for Minecraft 1.20.1 Fabric.",
   "authors": ["Luzoree"],
   "license": "MIT",
   "icon": "assets/zeroentitytick/icon.png",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
     "main": ["dev.luzoree.zeroentitytick.ZeroEntityTick"]
   },
   "mixins": ["zeroentitytick.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.14.0",
+    "fabricloader": ">=0.15.11",
     "minecraft": "1.20.1",
     "java": ">=17"
   }
