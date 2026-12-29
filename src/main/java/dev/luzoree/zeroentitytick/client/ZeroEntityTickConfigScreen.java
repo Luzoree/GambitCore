@@ -49,7 +49,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         int mainWidth = Math.max(100, this.width - mainX - 12);
 
         // Navigation stays compact for narrow Pojav/mobile screens.
-        int navY = 48;
+        int navY = 58;
         int navHeight = 23;
         for (int i = 0; i < TABS.length; i++) {
             final int target = i;
@@ -166,19 +166,20 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         int mainWidth = Math.max(100, this.width - mainX - 12);
 
         // Header and sidebar.
-        context.fill(0, 0, this.width, 36, 0xFF17191E);
-        context.fill(0, 35, this.width, 38, RED);
-        context.drawTextWithShadow(this.textRenderer, "GAMBITCORE", 10, 12, WHITE);
-        context.drawTextWithShadow(this.textRenderer, "MAX FPS CONTROL", Math.max(112, this.width - 112), 13, RED_BRIGHT);
-        context.fill(0, 39, sidebar, this.height - 35, PANEL);
-        context.fill(sidebar - 2, 39, sidebar, this.height - 35, RED);
+        context.fill(0, 0, this.width, 49, 0xFF17191E);
+        context.fill(0, 48, this.width, 51, RED);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("LYUBOMIR"), this.width / 2, 5, RED_BRIGHT);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("GAMBITCORE  /  FOUNDER & DEVELOPER"), this.width / 2, 19, WHITE);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("MAX FPS CONTROL CENTER"), this.width / 2, 33, MUTED);
+        context.fill(0, 52, sidebar, this.height - 35, PANEL);
+        context.fill(sidebar - 2, 52, sidebar, this.height - 35, RED);
 
         // Main content card.
-        context.fill(mainX - 4, 42, this.width - 7, this.height - 36, PANEL);
-        context.fill(mainX - 4, 42, this.width - 7, 65, PANEL_ALT);
-        context.fill(mainX - 4, 42, mainX - 1, this.height - 36, RED);
+        context.fill(mainX - 4, 54, this.width - 7, this.height - 36, PANEL);
+        context.fill(mainX - 4, 54, this.width - 7, 77, PANEL_ALT);
+        context.fill(mainX - 4, 54, mainX - 1, this.height - 36, RED);
 
-        context.drawTextWithShadow(this.textRenderer, TABS[tab].toUpperCase(), mainX + 5, 50, WHITE);
+        context.drawTextWithShadow(this.textRenderer, TABS[tab].toUpperCase(), mainX + 5, 62, WHITE);
 
         if (tab == 0) {
             drawDashboard(context, mainX, mainWidth);
