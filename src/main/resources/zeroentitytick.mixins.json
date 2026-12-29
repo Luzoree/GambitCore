@@ -16,7 +16,11 @@
     "ClientWorldTickMixin",
     "OptionsScreenMixin",
     "MusicTrackerMixin",
-    "LivingEntityRendererMixin"
+    "LivingEntityRendererMixin",
+    "ItemRenderKillerMixin",
+    "ShaderGuardClientMixin",
+    "VanillaFogControllerMixin",
+    "GuiAnimationKillerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
