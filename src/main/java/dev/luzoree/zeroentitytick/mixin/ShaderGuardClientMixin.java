@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ShaderGuardClientMixin {
     @Shadow @Final public GameOptions options;
     private static int gambitcore$originalViewDistance = -1;
-    private static Boolean gambitcore$originalAo = null;
 
     @Inject(method = "tick()V", at = @At("TAIL"))
     private void gambitcore$applySafeClientControls(CallbackInfo ci) {
@@ -31,15 +30,6 @@ public abstract class ShaderGuardClientMixin {
         } else if (gambitcore$originalViewDistance >= 0) {
             distance.setValue(gambitcore$originalViewDistance);
             gambitcore$originalViewDistance = -1;
-        }
-
-        SimpleOption<Boolean> ambientOcclusion = options.getAo();
-        if (ZeroEntityTick.VANILLA_LIGHTING_CONTROLLER && !shaderProtected) {
-            if (gambitcore$originalAo == null) gambitcore$originalAo = ambientOcclusion.getValue();
-            ambientOcclusion.setValue(false);
-        } else if (gambitcore$originalAo != null) {
-            ambientOcclusion.setValue(gambitcore$originalAo);
-            gambitcore$originalAo = null;
         }
     }
 }
