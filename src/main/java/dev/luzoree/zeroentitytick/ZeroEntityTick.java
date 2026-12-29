@@ -23,11 +23,12 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean DISABLE_MUSIC = true;
     public static volatile boolean DISABLE_LIVING_ANIMATIONS = true;
     public static volatile boolean SMART_CHUNK_CONTROLLER = true;
-    public static volatile boolean ITEM_RENDER_KILLER = false;
-    public static volatile boolean GUI_ANIMATION_KILLER = false;
+    public static volatile boolean ITEM_RENDER_KILLER = true;
+    public static volatile boolean GUI_ANIMATION_KILLER = true;
     public static volatile boolean FOG_CONTROLLER = false;
     public static volatile boolean SHADER_GUARD = true;
-    public static volatile boolean FPS_LIMIT_BYPASS = false;
+    public static volatile boolean FPS_LIMIT_BYPASS = true;
+    /** True when Iris is installed; this is presence detection, not active-pack detection. */
     public static volatile boolean SHADER_ACTIVE = false;
 
     private static Path getConfigPath() {
@@ -62,11 +63,11 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_MUSIC = Boolean.parseBoolean(properties.getProperty("disableMusic", "true"));
         DISABLE_LIVING_ANIMATIONS = Boolean.parseBoolean(properties.getProperty("disableLivingAnimations", "true"));
         SMART_CHUNK_CONTROLLER = Boolean.parseBoolean(properties.getProperty("smartChunkController", "true"));
-        ITEM_RENDER_KILLER = Boolean.parseBoolean(properties.getProperty("itemRenderKiller", "false"));
-        GUI_ANIMATION_KILLER = Boolean.parseBoolean(properties.getProperty("guiAnimationKiller", "false"));
+        ITEM_RENDER_KILLER = Boolean.parseBoolean(properties.getProperty("itemRenderKiller", "true"));
+        GUI_ANIMATION_KILLER = Boolean.parseBoolean(properties.getProperty("guiAnimationKiller", "true"));
         FOG_CONTROLLER = Boolean.parseBoolean(properties.getProperty("fogController", "false"));
         SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
-        FPS_LIMIT_BYPASS = Boolean.parseBoolean(properties.getProperty("fpsLimitBypass", "false"));
+        FPS_LIMIT_BYPASS = Boolean.parseBoolean(properties.getProperty("fpsLimitBypass", "true"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -115,8 +116,8 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_MUSIC = true;
         DISABLE_LIVING_ANIMATIONS = true;
         SMART_CHUNK_CONTROLLER = true;
-        ITEM_RENDER_KILLER = false;
-        GUI_ANIMATION_KILLER = false;
+        ITEM_RENDER_KILLER = true;
+        GUI_ANIMATION_KILLER = true;
         FOG_CONTROLLER = false;
         SHADER_GUARD = true;
         FPS_LIMIT_BYPASS = true;
