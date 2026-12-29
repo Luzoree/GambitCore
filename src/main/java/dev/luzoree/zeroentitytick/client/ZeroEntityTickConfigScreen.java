@@ -92,6 +92,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
             ZeroEntityTick.HIDE_FIRST_PERSON_HAND = false;
             ZeroEntityTick.DISABLE_MUSIC = true;
             ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = false;
+            ZeroEntityTick.FPS_LIMIT_BYPASS = false;
             ZeroEntityTick.saveConfig();
             this.client.setScreen(new ZeroEntityTickConfigScreen(this.parent, 0));
         }).dimensions(x + half + 6, y + 91, width - half - 6, 22).build());
@@ -152,6 +153,8 @@ public final class ZeroEntityTickConfigScreen extends Screen {
                 value -> ZeroEntityTick.FOG_CONTROLLER = value, x, y + gap * 3, width);
         addToggle("SHADER GUARD SYSTEM", "Detects Iris and blocks risky vanilla overrides", () -> ZeroEntityTick.SHADER_GUARD,
                 value -> ZeroEntityTick.SHADER_GUARD = value, x, y + gap * 4, width);
+        addToggle("FPS LIMIT BYPASS", "Removes Minecraft FPS cap and disables VSync while enabled", () -> ZeroEntityTick.FPS_LIMIT_BYPASS,
+                value -> ZeroEntityTick.FPS_LIMIT_BYPASS = value, x, y + gap * 5, width);
     }
 
     private void addToggle(String title, String description, BooleanSupplier current,
@@ -201,7 +204,8 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         } else if (tab == 6) {
             context.drawTextWithShadow(this.textRenderer, "INDEPENDENT PERFORMANCE SWITCHES", mainX + 5, 79, RED_BRIGHT);
             context.drawTextWithShadow(this.textRenderer, "Iris detected: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES" : "NO"), mainX + 5, 265, MUTED);
-            context.drawTextWithShadow(this.textRenderer, "Settings autosave to gambitcore.properties.", mainX + 5, 277, MUTED);
+            context.drawTextWithShadow(this.textRenderer, "FPS Limit Bypass: " + (ZeroEntityTick.FPS_LIMIT_BYPASS ? "ON" : "OFF"), mainX + 5, 277, MUTED);
+            context.drawTextWithShadow(this.textRenderer, "Settings autosave to gambitcore.properties.", mainX + 5, 289, MUTED);
         } else if (tab == 3) {
             drawInfo(context, mainX, 55, "VANILLA MODEL ANIMATION", "Disables selected vanilla living-model pose calculations.", "Modded entity and shader behavior may differ.");
         } else {
@@ -216,7 +220,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         int y = 78;
         context.drawTextWithShadow(this.textRenderer, "PERFORMANCE PROFILE", x + 6, y, RED_BRIGHT);
         context.drawTextWithShadow(this.textRenderer, "EXTREME / MAX FPS", x + 6, y + 17, WHITE);
-        context.drawTextWithShadow(this.textRenderer, "15 independent control switches", x + 6, y + 34, MUTED);
+        context.drawTextWithShadow(this.textRenderer, "16 independent control switches", x + 6, y + 34, MUTED);
         context.drawTextWithShadow(this.textRenderer, "Vanilla visual workload reduction", x + 6, y + 47, MUTED);
         context.drawTextWithShadow(this.textRenderer, "Choose a preset:", x + 6, y + 75, WHITE);
         context.drawTextWithShadow(this.textRenderer, "EXTREME: all current killers ON", x + 6, y + 119, MUTED);

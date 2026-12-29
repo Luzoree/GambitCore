@@ -27,6 +27,7 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean GUI_ANIMATION_KILLER = false;
     public static volatile boolean FOG_CONTROLLER = false;
     public static volatile boolean SHADER_GUARD = true;
+    public static volatile boolean FPS_LIMIT_BYPASS = false;
     public static volatile boolean SHADER_ACTIVE = false;
 
     private static Path getConfigPath() {
@@ -65,6 +66,7 @@ public final class ZeroEntityTick implements ModInitializer {
         GUI_ANIMATION_KILLER = Boolean.parseBoolean(properties.getProperty("guiAnimationKiller", "false"));
         FOG_CONTROLLER = Boolean.parseBoolean(properties.getProperty("fogController", "false"));
         SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
+        FPS_LIMIT_BYPASS = Boolean.parseBoolean(properties.getProperty("fpsLimitBypass", "false"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -88,6 +90,7 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("guiAnimationKiller", Boolean.toString(GUI_ANIMATION_KILLER));
         properties.setProperty("fogController", Boolean.toString(FOG_CONTROLLER));
         properties.setProperty("shaderGuard", Boolean.toString(SHADER_GUARD));
+        properties.setProperty("fpsLimitBypass", Boolean.toString(FPS_LIMIT_BYPASS));
 
         Path path = getConfigPath();
         try {
@@ -116,6 +119,7 @@ public final class ZeroEntityTick implements ModInitializer {
         GUI_ANIMATION_KILLER = false;
         FOG_CONTROLLER = false;
         SHADER_GUARD = true;
+        FPS_LIMIT_BYPASS = true;
         saveConfig();
     }
 }

@@ -20,7 +20,8 @@
     "ItemRenderKillerMixin",
     "ShaderGuardClientMixin",
     "VanillaFogControllerMixin",
-    "GuiAnimationKillerMixin"
+    "GuiAnimationKillerMixin",
+    "FpsUncapMixin"
   ],
   "injectors": {
     "defaultRequire": 1
