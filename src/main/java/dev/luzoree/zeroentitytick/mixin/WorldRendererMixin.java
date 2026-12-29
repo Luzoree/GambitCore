@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(WorldRenderer.class)
 public abstract class WorldRendererMixin {
     @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
-    private void zeroentitytick$disableWeather(LightmapTextureManager manager, float tickDelta,
+    private void gambitcore$disableWeather(LightmapTextureManager manager, float tickDelta,
             double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
         if (ZeroEntityTick.DISABLE_WEATHER_VISUALS) {
             ci.cancel();
@@ -26,9 +26,11 @@ public abstract class WorldRendererMixin {
             at = @At("HEAD"),
             cancellable = true
     )
-    private void zeroentitytick$disableSky(MatrixStack matrices, Matrix4f projectionMatrix,
+    private void gambitcore$disableSky(MatrixStack matrices, Matrix4f projectionMatrix,
             float tickDelta, Camera camera, boolean thickFog, Runnable fogCallback, CallbackInfo ci) {
-        if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS) {
+        boolean protectShader = ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE;
+        if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS && !protectShader) {
+            // Preserve the fog setup normally performed by the sky renderer.
             fogCallback.run();
             ci.cancel();
         }
@@ -39,9 +41,10 @@ public abstract class WorldRendererMixin {
             at = @At("HEAD"),
             cancellable = true
     )
-    private void zeroentitytick$disableClouds(MatrixStack matrices, Matrix4f projectionMatrix,
+    private void gambitcore$disableClouds(MatrixStack matrices, Matrix4f projectionMatrix,
             float tickDelta, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
-        if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS) {
+        boolean protectShader = ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE;
+        if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS && !protectShader) {
             ci.cancel();
         }
     }
