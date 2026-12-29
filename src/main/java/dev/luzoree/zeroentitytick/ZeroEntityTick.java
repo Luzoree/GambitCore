@@ -26,7 +26,6 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean ITEM_RENDER_KILLER = false;
     public static volatile boolean GUI_ANIMATION_KILLER = false;
     public static volatile boolean FOG_CONTROLLER = false;
-    public static volatile boolean VANILLA_LIGHTING_CONTROLLER = false;
     public static volatile boolean SHADER_GUARD = true;
     public static volatile boolean SHADER_ACTIVE = false;
 
@@ -65,7 +64,6 @@ public final class ZeroEntityTick implements ModInitializer {
         ITEM_RENDER_KILLER = Boolean.parseBoolean(properties.getProperty("itemRenderKiller", "false"));
         GUI_ANIMATION_KILLER = Boolean.parseBoolean(properties.getProperty("guiAnimationKiller", "false"));
         FOG_CONTROLLER = Boolean.parseBoolean(properties.getProperty("fogController", "false"));
-        VANILLA_LIGHTING_CONTROLLER = Boolean.parseBoolean(properties.getProperty("vanillaLightingController", "false"));
         SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
 
         if (!Files.exists(path)) {
@@ -89,7 +87,6 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("itemRenderKiller", Boolean.toString(ITEM_RENDER_KILLER));
         properties.setProperty("guiAnimationKiller", Boolean.toString(GUI_ANIMATION_KILLER));
         properties.setProperty("fogController", Boolean.toString(FOG_CONTROLLER));
-        properties.setProperty("vanillaLightingController", Boolean.toString(VANILLA_LIGHTING_CONTROLLER));
         properties.setProperty("shaderGuard", Boolean.toString(SHADER_GUARD));
 
         Path path = getConfigPath();
@@ -118,7 +115,6 @@ public final class ZeroEntityTick implements ModInitializer {
         ITEM_RENDER_KILLER = false;
         GUI_ANIMATION_KILLER = false;
         FOG_CONTROLLER = false;
-        VANILLA_LIGHTING_CONTROLLER = false;
         SHADER_GUARD = true;
         saveConfig();
     }
