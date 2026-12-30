@@ -1,0 +1,99 @@
++
++/** Caps the effective render distance without overwriting the saved option. */
++@Mixin(GameOptions.class)
++public abstract class ViewDistanceMixin {
++    @Inject(method = "getClampedViewDistance", at = @At("RETURN"), cancellable = true)
++    private void gambitcore$cap(CallbackInfoReturnable<Integer> cir) {
++        if (ZeroEntityTick.SMART_CHUNK_CONTROLLER && cir.getReturnValue() > 8) cir.setReturnValue(8);
++    }
++}
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/WorldEntityTickMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/WorldEntityTickMixin.java
+deleted file mode 100644
+index e6dda5d..0000000
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/WorldEntityTickMixin.java
++++ /dev/null
+@@ -1,22 +0,0 @@
+-package dev.luzoree.zeroentitytick.mixin;
+-
+-import dev.luzoree.zeroentitytick.ZeroEntityTick;
+-import net.minecraft.entity.Entity;
+-import net.minecraft.entity.player.PlayerEntity;
+-import net.minecraft.world.World;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+-
+-import java.util.function.Consumer;
+-
+-@Mixin(World.class)
+-public abstract class WorldEntityTickMixin {
+-    @Inject(method = "tickEntity", at = @At("HEAD"), cancellable = true)
+-    private <T extends Entity> void zeroentitytick$skipNonPlayerTicks(Consumer<T> tickConsumer, T entity, CallbackInfo ci) {
+-        if (ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS && !(entity instanceof PlayerEntity)) {
+-            ci.cancel();
+-        }
+-    }
+-}
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/WorldRendererMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/WorldRendererMixin.java
+index ef9217c..41448de 100644
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/WorldRendererMixin.java
++++ b/src/main/java/dev/luzoree/zeroentitytick/mixin/WorldRendererMixin.java
+@@ -28,7 +28,7 @@ public abstract class WorldRendererMixin {
+     )
+     private void gambitcore$disableSky(MatrixStack matrices, Matrix4f projectionMatrix,
+             float tickDelta, Camera camera, boolean thickFog, Runnable fogCallback, CallbackInfo ci) {
+-        boolean protectShader = ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE;
++        boolean protectShader = ZeroEntityTick.shaderProtected();
+         if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS && !protectShader) {
+             // Preserve the fog setup normally performed by the sky renderer.
+             fogCallback.run();
+@@ -43,7 +43,7 @@ public abstract class WorldRendererMixin {
+     )
+     private void gambitcore$disableClouds(MatrixStack matrices, Matrix4f projectionMatrix,
+             float tickDelta, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
+-        boolean protectShader = ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE;
++        boolean protectShader = ZeroEntityTick.shaderProtected();
+         if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS && !protectShader) {
+             ci.cancel();
+         }
+diff --git a/src/main/resources/fabric.mod.json b/src/main/resources/fabric.mod.json
+index 5ad7122..65f06e0 100644
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -4,7 +4,7 @@
+   "version": "${version}",
+   "name": "GambitCore",
+   "description": "Aggressive, individually configurable FPS controls for Minecraft 1.20.1 Fabric.",
+-  "authors": ["Luzoree"],
++  "authors": ["LYUBOMIR"],
+   "license": "MIT",
+   "icon": "assets/zeroentitytick/icon.png",
+   "environment": "client",
+diff --git a/src/main/resources/zeroentitytick.mixins.json b/src/main/resources/zeroentitytick.mixins.json
+index d38a7ce..f52ba4d 100644
+--- a/src/main/resources/zeroentitytick.mixins.json
++++ b/src/main/resources/zeroentitytick.mixins.json
+@@ -4,21 +4,16 @@
+   "package": "dev.luzoree.zeroentitytick.mixin",
+   "compatibilityLevel": "JAVA_17",
+   "client": [
+-    "MobEntityMixin",
+-    "WorldEntityTickMixin",
+     "EntityRenderDispatcherMixin",
+     "BlockEntityRenderDispatcherMixin",
+     "ParticleManagerMixin",
+     "WorldRendererMixin",
+-    "GameRendererMixin",
+     "ClientWorldTickMixin",
+     "OptionsScreenMixin",
+     "MusicTrackerMixin",
+     "LivingEntityRendererMixin",
+-    "ItemRenderKillerMixin",
+-    "ShaderGuardClientMixin",
+     "FogKillerMixin",
+-    "EntityShadowRenderKillerMixin"
++    "ViewDistanceMixin"
+   ],
+   "injectors": {
+     "defaultRequire": 1
