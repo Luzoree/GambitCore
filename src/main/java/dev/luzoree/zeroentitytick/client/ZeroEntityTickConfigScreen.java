@@ -77,7 +77,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         this.addDrawableChild(ButtonWidget.builder(Text.literal("MAX FPS PRESET"), button -> {
             ZeroEntityTick.resetDefaults();
             this.client.setScreen(new ZeroEntityTickConfigScreen(this.parent, 0));
-        }).dimensions(x, y + 86, half, 21).build());
+        }).dimensions(x, y + 105, half, 21).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("BALANCED"), button -> {
             ZeroEntityTick.DISABLE_PARTICLES = true;
             ZeroEntityTick.DISABLE_WEATHER_VISUALS = true;
@@ -95,7 +95,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
             ZeroEntityTick.SHADER_GUARD = true;
             ZeroEntityTick.saveConfig();
             this.client.setScreen(new ZeroEntityTickConfigScreen(this.parent, 0));
-        }).dimensions(x + half + 6, y + 86, width - half - 6, 21).build());
+        }).dimensions(x + half + 6, y + 105, width - half - 6, 21).build());
     }
 
     private void addCoreControls(int x, int width) {
