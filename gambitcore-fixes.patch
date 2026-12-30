@@ -1,0 +1,1000 @@
+diff --git a/.github/verify_jar.py b/.github/verify_jar.py
+new file mode 100644
+index 0000000..afa42da
+--- /dev/null
++++ b/.github/verify_jar.py
+@@ -0,0 +1,21 @@
++import glob, hashlib, json, struct, sys, zipfile
++jars = [j for j in glob.glob('build/libs/*.jar') if not j.endswith('-sources.jar')]
++assert len(jars) == 1, f'expected one mod JAR, found {jars}'
++z = zipfile.ZipFile(jars[0])
++names = set(z.namelist())
++meta = json.loads(z.read('fabric.mod.json'))
++assert meta['depends']['minecraft'] == '1.20.1' and '$' not in meta['version']
++for cfg_name in meta['mixins']:
++    cfg = json.loads(z.read(cfg_name))
++    assert cfg.get('refmap') in names, 'refmap missing'
++    for m in cfg['client']:
++        assert f"{cfg['package'].replace('.', '/')}/{m}.class" in names, f'missing mixin {m}'
++for entry in meta['entrypoints']['main']:
++    assert entry.replace('.', '/') + '.class' in names, f'missing {entry}'
++for n in names:
++    if n.endswith('.class'):
++        assert struct.unpack('>H', z.read(n)[6:8])[0] <= 61, f'{n} is newer than Java 17'
++digest = hashlib.sha256(open(jars[0], 'rb').read()).hexdigest()
++line = f"{digest}  {jars[0].split('/')[-1]}\n"
++open('build/libs/SHA256.txt', 'w').write(line)
++print('JAR checks passed\n' + line + '\n'.join(sorted(names)))
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 186b56c..f106329 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -24,9 +24,14 @@ jobs:
+         with:
+           gradle-version: '8.6'
+       - name: Build GambitCore
+-        run: gradle build
++        run: gradle build --stacktrace
++      - name: Verify JAR
++        run: python3 .github/verify_jar.py
+       - name: Upload JAR
+         uses: actions/upload-artifact@v4
+         with:
+           name: GambitCore-Fabric-1.20.1
+-          path: build/libs/*.jar
++          path: |
++            build/libs/*.jar
++            build/libs/SHA256.txt
++          if-no-files-found: error
+diff --git a/BUILD_STATUS.txt b/BUILD_STATUS.txt
+index ee126bf..199c21d 100644
+--- a/BUILD_STATUS.txt
++++ b/BUILD_STATUS.txt
+@@ -1,17 +1,6 @@
+ BUILD STATUS
+-
+-Deliverable: complete Fabric 1.20.1 source project.
+-
+-Checks completed in this environment:
+-- fabric.mod.json parses as valid JSON.
+-- zeroentitytick.mixins.json parses as valid JSON.
+-- Every mixin named in the mixin config has a matching Java source file.
+-- Target method names/signatures were cross-checked against Yarn 1.20.1+build.10 documentation.
+-
+-Not completed here:
+-- Gradle compilation and in-game launch test. This environment does not have Gradle installed and cannot reach the Gradle distribution server, so no JAR has been produced or claimed as tested.
+-
+-Next build:
+-- Upload the project files to the GitHub repository.
+-- GitHub Actions will run Gradle 8.6 with Java 17 and publish the built JAR as a workflow artifact.
+-- Test in PojavLauncher with Minecraft 1.20.1 + Fabric before relying on it in a world.
++IMPLEMENTED: entity/item/XP/shadow culling, client-only tick toggles, view distance cap,
++shader-pack detection, config fallback, rebuilt GUI.
++BUILD VERIFIED: no (run GitHub Actions).
++RUNTIME VERIFIED: no.
++BENCHMARK VERIFIED: no.
+diff --git a/README.md b/README.md
+index d92e606..a848582 100644
+--- a/README.md
++++ b/README.md
+@@ -14,11 +14,12 @@ Current controls:
+ - Particle Killer: blocks vanilla particle creation and rendering.
+ - Weather Killer: skips vanilla rain and snow rendering.
+ - Sky & Clouds Killer: skips vanilla sky and cloud rendering.
+-- Mob AI & Tick Killer: stops vanilla mob ticking.
++- Mob Tick Killer: client-side only; server AI keeps running.
+ - Non-Player Entity Tick Killer: stops client-world ticking for non-player entities.
+-- Entity Render Killer: skips vanilla entity rendering, including players.
++- Entity Render Killer: skips vanilla entity rendering, except your own player and vehicle.
+ - Block Entity Render Killer: skips vanilla block-entity models.
+-- First-Person Hand & Item Killer: skips first-person hand and held-item rendering.
++- Entity Shadow, Item Render and XP Orb Killers: separate toggles.
++- Smart Chunk Controller: caps effective render distance at 8.
+ - Audio Killer: stops Minecraft soundtrack playback. It does not mute ordinary sound effects.
+ - Animation Killer: skips vanilla living-entity model pose calculations. This is not a universal animation switch for every third-party renderer or every animated block.
+ 
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/ZeroEntityTick.java b/src/main/java/dev/luzoree/zeroentitytick/ZeroEntityTick.java
+index c6e9dfd..f790bcc 100644
+--- a/src/main/java/dev/luzoree/zeroentitytick/ZeroEntityTick.java
++++ b/src/main/java/dev/luzoree/zeroentitytick/ZeroEntityTick.java
+@@ -19,15 +19,15 @@ public final class ZeroEntityTick implements ModInitializer {
+     public static volatile boolean DISABLE_PARTICLES = true;
+     public static volatile boolean DISABLE_WEATHER_VISUALS = true;
+     public static volatile boolean DISABLE_SKY_AND_CLOUDS = true;
+-    public static volatile boolean HIDE_FIRST_PERSON_HAND = false;
+     public static volatile boolean DISABLE_MUSIC = true;
+     public static volatile boolean DISABLE_LIVING_ANIMATIONS = true;
+     public static volatile boolean SMART_CHUNK_CONTROLLER = true;
+     public static volatile boolean ITEM_RENDER_KILLER = true;
+     public static volatile boolean FOG_KILLER = true;
+     public static volatile boolean SHADER_GUARD = true;
+-    /** True when Iris is installed; this is presence detection, not active-pack detection. */
+-    public static volatile boolean SHADER_ACTIVE = false;
++    public static volatile boolean ENTITY_SHADOW_KILLER = true;
++    public static volatile boolean XP_ORB_KILLER = true;
++    public static volatile String PRESET = "CUSTOM";
+ 
+     private static Path getConfigPath() {
+         return FabricLoader.getInstance().getConfigDir().resolve("gambitcore.properties");
+@@ -50,22 +50,23 @@ public final class ZeroEntityTick implements ModInitializer {
+             }
+         }
+ 
+-        DISABLE_PARTICLES = Boolean.parseBoolean(properties.getProperty("disableParticles", "true"));
+-        DISABLE_WEATHER_VISUALS = Boolean.parseBoolean(properties.getProperty("disableWeatherVisuals", "true"));
+-        DISABLE_MOB_TICKS = Boolean.parseBoolean(properties.getProperty("disableMobTicks", "true"));
+-        DISABLE_NON_PLAYER_ENTITY_TICKS = Boolean.parseBoolean(properties.getProperty("disableNonPlayerEntityTicks", "true"));
+-        HIDE_ALL_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideAllEntities", "true"));
+-        HIDE_BLOCK_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideBlockEntities", "true"));
+-        DISABLE_SKY_AND_CLOUDS = Boolean.parseBoolean(properties.getProperty("disableSkyAndClouds", "true"));
+-        HIDE_FIRST_PERSON_HAND = Boolean.parseBoolean(properties.getProperty("hideFirstPersonHand", "false"));
+-        DISABLE_MUSIC = Boolean.parseBoolean(properties.getProperty("disableMusic", "true"));
+-        DISABLE_LIVING_ANIMATIONS = Boolean.parseBoolean(properties.getProperty("disableLivingAnimations", "true"));
+-        SMART_CHUNK_CONTROLLER = Boolean.parseBoolean(properties.getProperty("smartChunkController", "true"));
+-        ITEM_RENDER_KILLER = Boolean.parseBoolean(properties.getProperty("itemRenderKiller", "true"));
++        DISABLE_PARTICLES = read(properties, "disableParticles", true);
++        DISABLE_WEATHER_VISUALS = read(properties, "disableWeatherVisuals", true);
++        DISABLE_MOB_TICKS = read(properties, "disableMobTicks", true);
++        DISABLE_NON_PLAYER_ENTITY_TICKS = read(properties, "disableNonPlayerEntityTicks", true);
++        HIDE_ALL_ENTITIES = read(properties, "hideAllEntities", true);
++        HIDE_BLOCK_ENTITIES = read(properties, "hideBlockEntities", true);
++        DISABLE_SKY_AND_CLOUDS = read(properties, "disableSkyAndClouds", true);
++        DISABLE_MUSIC = read(properties, "disableMusic", true);
++        DISABLE_LIVING_ANIMATIONS = read(properties, "disableLivingAnimations", true);
++        SMART_CHUNK_CONTROLLER = read(properties, "smartChunkController", true);
++        ITEM_RENDER_KILLER = read(properties, "itemRenderKiller", true);
+         // Migrate the old property key without losing an existing user's choice.
+-        FOG_KILLER = Boolean.parseBoolean(properties.getProperty("fogKiller",
+-                properties.getProperty("fogController", "true")));
+-        SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
++        FOG_KILLER = read(properties, "fogKiller", read(properties, "fogController", true));
++        SHADER_GUARD = read(properties, "shaderGuard", true);
++        ENTITY_SHADOW_KILLER = read(properties, "entityShadowKiller", true);
++        XP_ORB_KILLER = read(properties, "xpOrbKiller", true);
++        PRESET = properties.getProperty("preset", "CUSTOM");
+ 
+         if (!Files.exists(path)) {
+             saveConfig();
+@@ -81,7 +82,6 @@ public final class ZeroEntityTick implements ModInitializer {
+         properties.setProperty("hideAllEntities", Boolean.toString(HIDE_ALL_ENTITIES));
+         properties.setProperty("hideBlockEntities", Boolean.toString(HIDE_BLOCK_ENTITIES));
+         properties.setProperty("disableSkyAndClouds", Boolean.toString(DISABLE_SKY_AND_CLOUDS));
+-        properties.setProperty("hideFirstPersonHand", Boolean.toString(HIDE_FIRST_PERSON_HAND));
+         properties.setProperty("disableMusic", Boolean.toString(DISABLE_MUSIC));
+         properties.setProperty("disableLivingAnimations", Boolean.toString(DISABLE_LIVING_ANIMATIONS));
+         properties.setProperty("smartChunkController", Boolean.toString(SMART_CHUNK_CONTROLLER));
+@@ -89,6 +89,10 @@ public final class ZeroEntityTick implements ModInitializer {
+         properties.setProperty("fogKiller", Boolean.toString(FOG_KILLER));
+         properties.setProperty("shaderGuard", Boolean.toString(SHADER_GUARD));
+ 
++        properties.setProperty("entityShadowKiller", Boolean.toString(ENTITY_SHADOW_KILLER));
++        properties.setProperty("xpOrbKiller", Boolean.toString(XP_ORB_KILLER));
++        properties.setProperty("preset", PRESET);
++
+         Path path = getConfigPath();
+         try {
+             Files.createDirectories(path.getParent());
+@@ -108,13 +112,46 @@ public final class ZeroEntityTick implements ModInitializer {
+         DISABLE_PARTICLES = true;
+         DISABLE_WEATHER_VISUALS = true;
+         DISABLE_SKY_AND_CLOUDS = true;
+-        HIDE_FIRST_PERSON_HAND = false;
+         DISABLE_MUSIC = true;
+         DISABLE_LIVING_ANIMATIONS = true;
+         SMART_CHUNK_CONTROLLER = true;
+         ITEM_RENDER_KILLER = true;
+         FOG_KILLER = true;
+         SHADER_GUARD = true;
++        ENTITY_SHADOW_KILLER = true;
++        XP_ORB_KILLER = true;
++        PRESET = "CUSTOM";
+         saveConfig();
+     }
++
++    private static boolean read(Properties p, String key, boolean fallback) {
++        String v = p.getProperty(key, "").trim();
++        return v.equalsIgnoreCase("true") || (!v.equalsIgnoreCase("false") && fallback);
++    }
++
++    public static boolean irisInstalled() {
++        return FabricLoader.getInstance().isModLoaded("iris");
++    }
++
++    private static Object irisApi;
++    private static java.lang.reflect.Method irisInUse;
++
++    /** True while a shader pack is rendering. If Iris cannot be queried, stay on the safe side. */
++    public static boolean shaderActive() {
++        if (!irisInstalled()) return false;
++        try {
++            if (irisInUse == null) {
++                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
++                irisApi = api.getMethod("getInstance").invoke(null);
++                irisInUse = api.getMethod("isShaderPackInUse");
++            }
++            return (Boolean) irisInUse.invoke(irisApi);
++        } catch (ReflectiveOperationException e) {
++            return true;
++        }
++    }
++
++    public static boolean shaderProtected() {
++        return SHADER_GUARD && shaderActive();
++    }
+ }
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/client/ZeroEntityTickConfigScreen.java b/src/main/java/dev/luzoree/zeroentitytick/client/ZeroEntityTickConfigScreen.java
+index 51ef400..f285368 100644
+--- a/src/main/java/dev/luzoree/zeroentitytick/client/ZeroEntityTickConfigScreen.java
++++ b/src/main/java/dev/luzoree/zeroentitytick/client/ZeroEntityTickConfigScreen.java
+@@ -3,338 +3,196 @@ package dev.luzoree.zeroentitytick.client;
+ import dev.luzoree.zeroentitytick.ZeroEntityTick;
+ import net.minecraft.client.gui.DrawContext;
+ import net.minecraft.client.gui.screen.Screen;
++import net.minecraft.client.gui.tooltip.Tooltip;
+ import net.minecraft.client.gui.widget.ButtonWidget;
+ import net.minecraft.text.Text;
+-import net.minecraft.util.Util;
+ 
++import java.util.ArrayList;
++import java.util.List;
+ import java.util.function.BooleanSupplier;
+ import java.util.function.Consumer;
+ 
+-/**
+- * Lightweight alien-green control center.
+- * Uses vanilla widgets and simple alpha transitions; no blur, shaders, particles or external UI library.
+- */
++/** Static, lightweight control center: flat fills and vanilla widgets only. */
+ public final class ZeroEntityTickConfigScreen extends Screen {
+-    private static final int BG = 0xFF050907;
+-    private static final int PANEL = 0xFF0B1510;
+-    private static final int PANEL_ALT = 0xFF102019;
+-    private static final int GREEN = 0xFF63F77A;
+-    private static final int GREEN_DARK = 0xFF245B32;
+-    private static final int GREEN_DEEP = 0xFF102B19;
+-    private static final int WHITE = 0xFFE8F5E9;
+-    private static final int MUTED = 0xFF9AB5A0;
+-    private static final int WARNING = 0xFFFFD166;
++    private static final int BG = 0xFF050907, PANEL = 0xFF0B1510, DARK = 0xFF1C4A2A,
++            GREEN = 0xFF63F77A, WHITE = 0xFFE8F5E9, MUTED = 0xFF9AB5A0;
++    private static final String[] TABS = {"HOME", "CORE", "RENDER", "ANIMATION", "SHADERS", "EXTRA", "RULES"};
++    private static final int TOP = 40, SIDE = 82;
+ 
+-    private static final String[] TABS = {
+-            "HOME", "CORE", "RENDER", "ANIMATION", "SHADERS", "EXTRA", "RULES"
+-    };
++    private record Row(String name, String help, BooleanSupplier get, Consumer<Boolean> set) {}
+ 
+     private final Screen parent;
+     private int tab;
+-    private long transitionStarted;
++    private int page;
+ 
+     public ZeroEntityTickConfigScreen(Screen parent) {
+-        this(parent, 0);
+-    }
+-
+-    private ZeroEntityTickConfigScreen(Screen parent, int tab) {
+-        super(Text.literal("LYUBOMIR GAMBIT"));
++        super(Text.literal("GambitCore"));
+         this.parent = parent;
+-        this.tab = tab;
+     }
+ 
+-    private void switchTab(int target) {
+-        if (target == this.tab) return;
+-        this.tab = target;
+-        this.transitionStarted = Util.getMeasuringTimeMs();
+-        this.init();
++    private ButtonWidget button(String label, int x, int y, int w, Runnable action) {
++        return addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
++                .dimensions(x, y, w, 18).build());
+     }
+ 
+     @Override
+     protected void init() {
+-        this.clearChildren();
+-
+-        int sidebar = Math.min(122, Math.max(94, this.width / 3));
+-        int mainX = sidebar + 12;
+-        int mainWidth = Math.max(100, this.width - mainX - 12);
+-        int navY = 72;
+-
++        clearChildren();
++        int step = Math.min(22, (height - TOP - 26) / TABS.length);
+         for (int i = 0; i < TABS.length; i++) {
+-            final int target = i;
+-            String prefix = i == tab ? "◆ " : "  ";
+-            this.addDrawableChild(ButtonWidget.builder(Text.literal(prefix + TABS[i]),
+-                    button -> switchTab(target))
+-                    .dimensions(7, navY + i * 23, sidebar - 14, 19).build());
++            int target = i;
++            button((i == tab ? "> " : "") + TABS[i], 4, TOP + 4 + i * step, SIDE - 8, () -> {
++                tab = target;
++                page = 0;
++                init();
++            });
+         }
+ 
+-        switch (tab) {
+-            case 0 -> addDashboard(mainX, mainWidth);
+-            case 1 -> addCoreControls(mainX, mainWidth);
+-            case 2 -> addRenderControls(mainX, mainWidth);
+-            case 3 -> addAnimationControls(mainX, mainWidth);
+-            case 4 -> addShaderInfo(mainX, mainWidth);
+-            case 5 -> addAdvancedControls(mainX, mainWidth);
+-            case 6 -> addRules(mainX, mainWidth);
+-            default -> addDashboard(mainX, mainWidth);
++        int x = SIDE + 8, w = width - x - 8;
++        if (tab == 0) {
++            button("BALANCED", x, TOP + 30, w, () -> preset("BALANCED"));
++            button("EXTREME", x, TOP + 52, w, () -> preset("EXTREME"));
++            button("STFU COBRA", x, TOP + 74, w, () -> preset("STFU COBRA"));
++        } else {
++            List<Row> rows = rows();
++            int perPage = Math.max(1, (height - TOP - 70) / 22);
++            int pages = Math.max(1, (rows.size() + perPage - 1) / perPage);
++            page = Math.min(page, pages - 1);
++            for (int i = page * perPage; i < Math.min(rows.size(), (page + 1) * perPage); i++) {
++                Row row = rows.get(i);
++                addDrawableChild(ButtonWidget.builder(label(row), pressed -> {
++                    row.set().accept(!row.get().getAsBoolean());
++                    ZeroEntityTick.PRESET = "CUSTOM";
++                    ZeroEntityTick.saveConfig();
++                    pressed.setMessage(label(row));
++                }).dimensions(x, TOP + 20 + (i - page * perPage) * 22, w, 18)
++                        .tooltip(Tooltip.of(Text.literal(row.help()))).build());
++            }
++            if (pages > 1) {
++                button("MORE " + (page + 1) + "/" + pages, x, height - 44, w, () -> {
++                    page = (page + 1) % pages;
++                    init();
++                });
++            }
+         }
+-
+-        this.addDrawableChild(ButtonWidget.builder(Text.literal("DONE"),
+-                button -> this.client.setScreen(this.parent))
+-                .dimensions(mainX, this.height - 25, mainWidth, 18).build());
+-    }
+-
+-    private int rowGap() {
+-        return Math.max(23, Math.min(34, (this.height - 160) / 4));
++        button("DONE", x, height - 22, w, this::close);
+     }
+ 
+-    private void addDashboard(int x, int width) {
+-        int half = Math.max(45, (width - 7) / 2);
+-        int y = 160;
+-        this.addDrawableChild(ButtonWidget.builder(Text.literal("BALANCED MODE"),
+-                button -> applyBalanced())
+-                .dimensions(x, y, half, 23).build());
+-        this.addDrawableChild(ButtonWidget.builder(Text.literal("EXTREME MODE"),
+-                button -> applyExtreme())
+-                .dimensions(x + half + 7, y, width - half - 7, 23).build());
+-        this.addDrawableChild(ButtonWidget.builder(Text.literal("✦  STFU COBRA MODE  ✦"),
+-                button -> applyStfuCobra())
+-                .dimensions(x, y + 31, width, 25).build());
+-        this.addDrawableChild(ButtonWidget.builder(Text.literal("OPEN ALL CONTROLS"),
+-                button -> switchTab(1))
+-                .dimensions(x, y + 65, width, 20).build());
+-    }
+-
+-    private void applyBalanced() {
+-        ZeroEntityTick.DISABLE_PARTICLES = true;
+-        ZeroEntityTick.DISABLE_WEATHER_VISUALS = true;
+-        ZeroEntityTick.DISABLE_SKY_AND_CLOUDS = false;
+-        ZeroEntityTick.DISABLE_MOB_TICKS = false;
+-        ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS = false;
+-        ZeroEntityTick.HIDE_ALL_ENTITIES = false;
+-        ZeroEntityTick.HIDE_BLOCK_ENTITIES = false;
+-        ZeroEntityTick.HIDE_FIRST_PERSON_HAND = false;
+-        ZeroEntityTick.DISABLE_MUSIC = true;
+-        ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = false;
+-        ZeroEntityTick.SMART_CHUNK_CONTROLLER = true;
+-        ZeroEntityTick.ITEM_RENDER_KILLER = false;
+-        ZeroEntityTick.FOG_KILLER = false;
+-        ZeroEntityTick.SHADER_GUARD = true;
+-        saveAndRefresh();
++    private static Text label(Row row) {
++        return Text.literal(row.name() + (row.get().getAsBoolean() ? "  [ON]" : "  [OFF]"));
+     }
+ 
+-    private void applyExtreme() {
+-        ZeroEntityTick.DISABLE_PARTICLES = true;
+-        ZeroEntityTick.DISABLE_WEATHER_VISUALS = true;
+-        ZeroEntityTick.DISABLE_SKY_AND_CLOUDS = true;
+-        ZeroEntityTick.DISABLE_MOB_TICKS = true;
+-        ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS = true;
+-        // Keep entities visible in Extreme; STFU COBRA additionally hides them.
+-        ZeroEntityTick.HIDE_ALL_ENTITIES = false;
+-        ZeroEntityTick.HIDE_BLOCK_ENTITIES = false;
+-        ZeroEntityTick.HIDE_FIRST_PERSON_HAND = false;
+-        ZeroEntityTick.DISABLE_MUSIC = true;
+-        ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = true;
+-        ZeroEntityTick.SMART_CHUNK_CONTROLLER = true;
+-        ZeroEntityTick.ITEM_RENDER_KILLER = true;
+-        ZeroEntityTick.FOG_KILLER = true;
+-        ZeroEntityTick.SHADER_GUARD = true;
+-        saveAndRefresh();
++    private List<Row> rows() {
++        List<Row> r = new ArrayList<>();
++        switch (tab) {
++            case 1 -> {
++                r.add(new Row("Entity Render Killer", "Hides all entities except you and your vehicle. They still exist.",
++                        () -> ZeroEntityTick.HIDE_ALL_ENTITIES, v -> ZeroEntityTick.HIDE_ALL_ENTITIES = v));
++                r.add(new Row("Entity Shadow Killer", "Skips entity ground shadows.",
++                        () -> ZeroEntityTick.ENTITY_SHADOW_KILLER, v -> ZeroEntityTick.ENTITY_SHADOW_KILLER = v));
++                r.add(new Row("Mob Tick Killer", "Client only. Mobs look frozen; server AI keeps running.",
++                        () -> ZeroEntityTick.DISABLE_MOB_TICKS, v -> ZeroEntityTick.DISABLE_MOB_TICKS = v));
++                r.add(new Row("Entity Tick Killer", "Client only, non-mob entities. Positions on screen may go stale.",
++                        () -> ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS,
++                        v -> ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS = v));
++            }
++            case 2 -> {
++                r.add(new Row("Item Render Killer", "Hides dropped items. Inventory icons stay.",
++                        () -> ZeroEntityTick.ITEM_RENDER_KILLER, v -> ZeroEntityTick.ITEM_RENDER_KILLER = v));
++                r.add(new Row("XP Orb Killer", "Hides XP orbs. You still collect them.",
++                        () -> ZeroEntityTick.XP_ORB_KILLER, v -> ZeroEntityTick.XP_ORB_KILLER = v));
++                r.add(new Row("Particle Killer", "Blocks particle creation and rendering.",
++                        () -> ZeroEntityTick.DISABLE_PARTICLES, v -> ZeroEntityTick.DISABLE_PARTICLES = v));
++                r.add(new Row("Weather Killer", "Hides rain and snow. Server weather is unchanged.",
++                        () -> ZeroEntityTick.DISABLE_WEATHER_VISUALS, v -> ZeroEntityTick.DISABLE_WEATHER_VISUALS = v));
++                r.add(new Row("Sky & Clouds Killer", "Skips vanilla sky and clouds.",
++                        () -> ZeroEntityTick.DISABLE_SKY_AND_CLOUDS, v -> ZeroEntityTick.DISABLE_SKY_AND_CLOUDS = v));
++                r.add(new Row("Fog Killer", "Removes vanilla fog, including water and lava fog.",
++                        () -> ZeroEntityTick.FOG_KILLER, v -> ZeroEntityTick.FOG_KILLER = v));
++                r.add(new Row("Smart Chunk Controller", "Caps render distance at 8. Your saved setting is kept.",
++                        () -> ZeroEntityTick.SMART_CHUNK_CONTROLLER, v -> ZeroEntityTick.SMART_CHUNK_CONTROLLER = v));
++            }
++            case 3 -> r.add(new Row("Mob Animation Killer", "Skips living model poses, except yours. Poses may look odd.",
++                    () -> ZeroEntityTick.DISABLE_LIVING_ANIMATIONS, v -> ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = v));
++            case 4 -> r.add(new Row("Shader Guard", "While a shader pack is active, leaves sky and fog to Iris.",
++                    () -> ZeroEntityTick.SHADER_GUARD, v -> ZeroEntityTick.SHADER_GUARD = v));
++            case 5 -> {
++                r.add(new Row("Block Entity Killer", "Hides chests, signs and other block-entity models.",
++                        () -> ZeroEntityTick.HIDE_BLOCK_ENTITIES, v -> ZeroEntityTick.HIDE_BLOCK_ENTITIES = v));
++                r.add(new Row("Music Killer", "Stops soundtrack music only.",
++                        () -> ZeroEntityTick.DISABLE_MUSIC, v -> ZeroEntityTick.DISABLE_MUSIC = v));
++            }
++            default -> {}
++        }
++        return r;
+     }
+ 
+-    private void applyStfuCobra() {
++    private void preset(String name) {
++        boolean extreme = !name.equals("BALANCED");
++        boolean cobra = name.equals("STFU COBRA");
+         ZeroEntityTick.DISABLE_PARTICLES = true;
+         ZeroEntityTick.DISABLE_WEATHER_VISUALS = true;
+-        ZeroEntityTick.DISABLE_SKY_AND_CLOUDS = true;
+-        ZeroEntityTick.DISABLE_MOB_TICKS = true;
+-        ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS = true;
+-        ZeroEntityTick.HIDE_ALL_ENTITIES = true;
+-        ZeroEntityTick.HIDE_BLOCK_ENTITIES = true;
+-        ZeroEntityTick.HIDE_FIRST_PERSON_HAND = false;
+         ZeroEntityTick.DISABLE_MUSIC = true;
+-        ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = true;
+         ZeroEntityTick.SMART_CHUNK_CONTROLLER = true;
+-        ZeroEntityTick.ITEM_RENDER_KILLER = true;
+-        ZeroEntityTick.FOG_KILLER = true;
+         ZeroEntityTick.SHADER_GUARD = true;
+-        saveAndRefresh();
+-    }
+-
+-    private void saveAndRefresh() {
++        ZeroEntityTick.DISABLE_SKY_AND_CLOUDS = extreme;
++        ZeroEntityTick.FOG_KILLER = extreme;
++        ZeroEntityTick.ENTITY_SHADOW_KILLER = extreme;
++        ZeroEntityTick.ITEM_RENDER_KILLER = extreme;
++        ZeroEntityTick.XP_ORB_KILLER = extreme;
++        ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = extreme;
++        // Freezing entities is only sensible when they are hidden too.
++        ZeroEntityTick.HIDE_ALL_ENTITIES = cobra;
++        ZeroEntityTick.HIDE_BLOCK_ENTITIES = cobra;
++        ZeroEntityTick.DISABLE_MOB_TICKS = cobra;
++        ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS = cobra;
++        ZeroEntityTick.PRESET = name;
+         ZeroEntityTick.saveConfig();
+-        this.transitionStarted = Util.getMeasuringTimeMs();
+-        this.init();
+     }
+ 
+-    private void addCoreControls(int x, int width) {
+-        int y = 96;
+-        int gap = rowGap();
+-        addToggle("PARTICLE KILLER", () -> ZeroEntityTick.DISABLE_PARTICLES,
+-                value -> ZeroEntityTick.DISABLE_PARTICLES = value, x, y, width);
+-        addToggle("WEATHER KILLER", () -> ZeroEntityTick.DISABLE_WEATHER_VISUALS,
+-                value -> ZeroEntityTick.DISABLE_WEATHER_VISUALS = value, x, y + gap, width);
+-        addToggle("MOB AI & TICK KILLER", () -> ZeroEntityTick.DISABLE_MOB_TICKS,
+-                value -> ZeroEntityTick.DISABLE_MOB_TICKS = value, x, y + gap * 2, width);
+-        addToggle("ENTITY TICK KILLER", () -> ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS,
+-                value -> ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS = value, x, y + gap * 3, width);
+-        addToggle("AUDIO KILLER", () -> ZeroEntityTick.DISABLE_MUSIC,
+-                value -> ZeroEntityTick.DISABLE_MUSIC = value, x, y + gap * 4, width);
+-    }
+-
+-    private void addRenderControls(int x, int width) {
+-        int y = 101;
+-        int gap = rowGap();
+-        addToggle("ENTITY RENDER KILLER", () -> ZeroEntityTick.HIDE_ALL_ENTITIES,
+-                value -> ZeroEntityTick.HIDE_ALL_ENTITIES = value, x, y, width);
+-        addToggle("BLOCK ENTITY KILLER", () -> ZeroEntityTick.HIDE_BLOCK_ENTITIES,
+-                value -> ZeroEntityTick.HIDE_BLOCK_ENTITIES = value, x, y + gap, width);
+-        addToggle("SKY & CLOUDS KILLER", () -> ZeroEntityTick.DISABLE_SKY_AND_CLOUDS,
+-                value -> ZeroEntityTick.DISABLE_SKY_AND_CLOUDS = value, x, y + gap * 2, width);
+-    }
+-
+-    private void addAnimationControls(int x, int width) {
+-        addToggle("ANIMATION KILLER", () -> ZeroEntityTick.DISABLE_LIVING_ANIMATIONS,
+-                value -> ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = value, x, 105, width);
+-    }
+-
+-    private void addShaderInfo(int x, int width) {
+-        // Informational page only. GambitCore does not edit Iris shader source or pipeline state here.
+-    }
+-
+-    private void addAdvancedControls(int x, int width) {
+-        int y = 96;
+-        int gap = rowGap();
+-        addToggle("SMART CHUNK CONTROLLER", () -> ZeroEntityTick.SMART_CHUNK_CONTROLLER,
+-                value -> ZeroEntityTick.SMART_CHUNK_CONTROLLER = value, x, y, width);
+-        addToggle("ITEM RENDER KILLER", () -> ZeroEntityTick.ITEM_RENDER_KILLER,
+-                value -> ZeroEntityTick.ITEM_RENDER_KILLER = value, x, y + gap, width);
+-        addToggle("FOG KILLER", () -> ZeroEntityTick.FOG_KILLER,
+-                value -> ZeroEntityTick.FOG_KILLER = value, x, y + gap * 2, width);
+-        addToggle("SHADER GUARD SYSTEM", () -> ZeroEntityTick.SHADER_GUARD,
+-                value -> ZeroEntityTick.SHADER_GUARD = value, x, y + gap * 3, width);
+-    }
+-
+-    private void addRules(int x, int width) {
+-        // The Rules page is informational and intentionally contains no interactive controls.
+-    }
+-
+-    private void addToggle(String title, BooleanSupplier current, Consumer<Boolean> setter,
+-                           int x, int y, int width) {
+-        this.addDrawableChild(ButtonWidget.builder(toggleText(title, current.getAsBoolean()), button -> {
+-            boolean next = !current.getAsBoolean();
+-            setter.accept(next);
+-            button.setMessage(toggleText(title, next));
+-            ZeroEntityTick.saveConfig();
+-        }).dimensions(x, y, width, 19).build());
+-    }
+-
+-    private static Text toggleText(String title, boolean enabled) {
+-        return Text.literal(title + "  [" + (enabled ? "ON" : "OFF") + "]");
++    /** Alien chess king: cross, two bulb antennae, head, slanted eyes, base. */
++    private static void logo(DrawContext c) {
++        int[][] green = {{15,2,2,7},{13,4,6,2},{5,6,4,4},{23,6,4,4},{8,10,2,4},{22,10,2,4},
++                {9,13,14,3},{7,16,18,8},{10,24,12,4},{8,29,16,3},{5,33,22,3}};
++        for (int[] r : green) c.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], GREEN);
++        c.fill(10, 18, 14, 21, BG);
++        c.fill(18, 18, 22, 21, BG);
+     }
+ 
+     @Override
+-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+-        context.fill(0, 0, this.width, this.height, BG);
+-
+-        int sidebar = Math.min(122, Math.max(94, this.width / 3));
+-        int mainX = sidebar + 12;
+-
+-        context.fill(0, 0, this.width, 64, PANEL);
+-        // Lightweight static extrusion gives LYUBOMIR a 3D wordmark without animated effects.
+-        context.getMatrices().push();
+-        context.getMatrices().translate(this.width / 2.0F, 0.0F, 0.0F);
+-        context.getMatrices().scale(1.85F, 1.85F, 1.0F);
+-        for (int depth = 4; depth >= 1; depth--) {
+-            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("LYUBOMIR"),
+-                    0, 3 + depth, GREEN_DEEP);
+-        }
+-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("LYUBOMIR"), 0, 3, GREEN);
+-        context.getMatrices().pop();
+-        context.drawCenteredTextWithShadow(this.textRenderer,
+-                Text.literal("G A M B I T   /   MAX FPS CONTROL CENTER"),
+-                this.width / 2, 35, WHITE);
+-        context.fill(0, 63, this.width, 65, GREEN_DARK);
+-
+-        context.fill(0, 67, sidebar, this.height - 29, PANEL);
+-        context.fill(sidebar - 2, 67, sidebar, this.height - 29, GREEN_DARK);
+-
+-        int mainWidth = Math.max(100, this.width - mainX - 12);
+-        context.fill(mainX - 4, 67, this.width - 7, this.height - 29, PANEL);
+-        context.fill(mainX - 4, 67, this.width - 7, 91, PANEL_ALT);
+-        context.fill(mainX - 4, 67, mainX - 1, this.height - 29, GREEN_DARK);
+-        context.drawTextWithShadow(this.textRenderer, TABS[tab], mainX + 5, 76, GREEN);
+-
++    public void render(DrawContext c, int mouseX, int mouseY, float delta) {
++        c.fill(0, 0, width, height, BG);
++        c.fill(0, 0, width, TOP, PANEL);
++        c.fill(0, TOP - 1, width, TOP, DARK);
++        c.fill(0, TOP, SIDE, height, PANEL);
++        logo(c);
++        c.drawText(textRenderer, "LYUBOMIR", 39, 10, DARK, false);
++        c.drawText(textRenderer, "LYUBOMIR", 38, 9, GREEN, false);
++        c.drawText(textRenderer, "GAMBITCORE 1.0.0", 38, 23, WHITE, false);
++
++        int x = SIDE + 8, w = width - x - 8;
++        c.drawText(textRenderer, TABS[tab] + "  |  " + ZeroEntityTick.PRESET, x, TOP + 6, GREEN, false);
+         if (tab == 0) {
+-            drawDashboard(context, mainX);
++            c.drawTextWrapped(textRenderer, Text.literal("Entities: "
++                    + (ZeroEntityTick.HIDE_ALL_ENTITIES ? "hidden" : "visible") + ". Autosaves."),
++                    x, TOP + 98, w, MUTED);
+         } else if (tab == 4) {
+-            drawInfo(context, mainX, 105, "SHADER PROTECTION",
+-                    "Iris presence is detected; active-pack status is not inferred.",
+-                    "Shader Guard avoids selected vanilla visual overrides.");
+-        } else if (tab == 3) {
+-            drawInfo(context, mainX, 105, "VANILLA MODEL ANIMATION",
+-                    "Skips selected vanilla living-entity pose calculations.",
+-                    "Modded entity behavior may differ.");
++            String status = !ZeroEntityTick.irisInstalled() ? "Iris: not installed"
++                    : ZeroEntityTick.shaderActive() ? "Iris: shader pack active" : "Iris: no shader pack";
++            c.drawTextWrapped(textRenderer, Text.literal(status), x, TOP + 46, w, MUTED);
+         } else if (tab == 6) {
+-            drawRules(context, mainX);
+-        } else {
+-            context.drawTextWithShadow(this.textRenderer,
+-                    "ON = the selected GambitCore feature is enabled.", mainX + 5, 96, MUTED);
+-            if (tab == 5) {
+-                context.drawTextWithShadow(this.textRenderer,
+-                        "Iris detected: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES" : "NO"),
+-                        mainX + 5, this.height - 48, MUTED);
+-            }
+-            context.drawTextWithShadow(this.textRenderer,
+-                    "Settings autosave automatically.", mainX + 5, this.height - 37, MUTED);
++            c.drawTextWrapped(textRenderer, Text.literal(
++                    "Balanced: hides weather and particles.\n"
++                    + "Extreme: also shadows, items, XP, fog, sky, animation.\n"
++                    + "Cobra: also hides entities and freezes them on your client.\n"
++                    + "Server AI is never disabled. No FPS gain is guaranteed."),
++                    x, TOP + 20, w, WHITE);
+         }
+-
+-        super.render(context, mouseX, mouseY, delta);
+-
+-        // A short, cheap fade-in on page changes. No blur or frame-heavy effects.
+-        if (transitionStarted > 0L) {
+-            long elapsed = Util.getMeasuringTimeMs() - transitionStarted;
+-            if (elapsed < 150L) {
+-                int alpha = (int) (105L * (150L - elapsed) / 150L);
+-                context.fill(0, 0, this.width, this.height, (alpha << 24));
+-            } else {
+-                transitionStarted = 0L;
+-            }
+-        }
+-    }
+-
+-    private void drawDashboard(DrawContext context, int x) {
+-        context.drawTextWithShadow(this.textRenderer, "PERFORMANCE PROFILES", x + 5, 105, GREEN);
+-        context.drawTextWithShadow(this.textRenderer, "Choose how aggressively to disable features.",
+-                x + 5, 124, WHITE);
+-        context.drawTextWithShadow(this.textRenderer, "Presets change settings; every toggle remains editable.",
+-                x + 5, 139, MUTED);
+-        context.drawTextWithShadow(this.textRenderer, "BALANCED  /  keep more world visuals", x + 5, 198, MUTED);
+-        context.drawTextWithShadow(this.textRenderer, "EXTREME  /  disable more visual and tick work", x + 5, 212, MUTED);
+-        context.drawTextWithShadow(this.textRenderer, "STFU COBRA  /  entity visuals, shadows, dropped items and ticks disabled; hand preserved", x + 5, 226, GREEN);
+-    }
+-
+-    private void drawRules(DrawContext context, int x) {
+-        int y = 106;
+-        context.drawTextWithShadow(this.textRenderer, "LYUBOMIR GAMBIT RULES", x + 5, y, GREEN);
+-        context.drawTextWithShadow(this.textRenderer, "1. Presets overwrite the current toggle values.", x + 5, y + 22, WHITE);
+-        context.drawTextWithShadow(this.textRenderer, "2. Individual switches can be changed afterwards.", x + 5, y + 38, WHITE);
+-        context.drawTextWithShadow(this.textRenderer, "3. Settings are saved automatically.", x + 5, y + 54, WHITE);
+-        context.drawTextWithShadow(this.textRenderer, "4. Mob/entity tick changes can affect gameplay.", x + 5, y + 70, WARNING);
+-        context.drawTextWithShadow(this.textRenderer, "5. Hiding entities removes their visuals, not proof of tick removal.",
+-                x + 5, y + 86, WARNING);
+-        context.drawTextWithShadow(this.textRenderer, "6. No preset guarantees a specific FPS result.",
+-                x + 5, y + 102, MUTED);
+-        context.drawTextWithShadow(this.textRenderer, "7. Shader compatibility depends on Iris and other mods.",
+-                x + 5, y + 118, MUTED);
+-    }
+-
+-    private void drawInfo(DrawContext context, int x, int y, String heading, String line1, String line2) {
+-        context.drawTextWithShadow(this.textRenderer, heading, x + 5, y, GREEN);
+-        context.drawTextWithShadow(this.textRenderer, line1, x + 5, y + 24, WHITE);
+-        context.drawTextWithShadow(this.textRenderer, line2, x + 5, y + 47, MUTED);
++        super.render(c, mouseX, mouseY, delta);
+     }
+ 
+     @Override
+     public void close() {
+-        this.client.setScreen(this.parent);
++        client.setScreen(parent);
+     }
+ }
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/ClientWorldTickMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/ClientWorldTickMixin.java
+index a0d00f6..91863fe 100644
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/ClientWorldTickMixin.java
++++ b/src/main/java/dev/luzoree/zeroentitytick/mixin/ClientWorldTickMixin.java
+@@ -3,17 +3,22 @@ package dev.luzoree.zeroentitytick.mixin;
+ import dev.luzoree.zeroentitytick.ZeroEntityTick;
+ import net.minecraft.client.world.ClientWorld;
+ import net.minecraft.entity.Entity;
++import net.minecraft.entity.mob.MobEntity;
+ import net.minecraft.entity.player.PlayerEntity;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
++/** Client world only: the integrated server keeps simulating normally. */
+ @Mixin(ClientWorld.class)
+ public abstract class ClientWorldTickMixin {
+     @Inject(method = "tickEntity", at = @At("HEAD"), cancellable = true)
+-    private void zeroentitytick$skipClientNonPlayerTicks(Entity entity, CallbackInfo ci) {
+-        if (ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS && !(entity instanceof PlayerEntity)) {
++    private void gambitcore$skipTick(Entity entity, CallbackInfo ci) {
++        // Never freeze players, or a vehicle carrying one.
++        if (entity instanceof PlayerEntity || entity.hasPlayerRider()) return;
++        if (entity instanceof MobEntity ? ZeroEntityTick.DISABLE_MOB_TICKS
++                : ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS) {
+             ci.cancel();
+         }
+     }
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/EntityRenderDispatcherMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/EntityRenderDispatcherMixin.java
+index 15deb17..8fa1935 100644
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/EntityRenderDispatcherMixin.java
++++ b/src/main/java/dev/luzoree/zeroentitytick/mixin/EntityRenderDispatcherMixin.java
+@@ -1,27 +1,41 @@
+ package dev.luzoree.zeroentitytick.mixin;
+ 
+ import dev.luzoree.zeroentitytick.ZeroEntityTick;
++import net.minecraft.client.MinecraftClient;
++import net.minecraft.client.render.Frustum;
+ import net.minecraft.client.render.VertexConsumerProvider;
+ import net.minecraft.client.render.entity.EntityRenderDispatcher;
+ import net.minecraft.client.util.math.MatrixStack;
+ import net.minecraft.entity.Entity;
++import net.minecraft.entity.ExperienceOrbEntity;
++import net.minecraft.entity.ItemEntity;
++import net.minecraft.world.WorldView;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+ @Mixin(EntityRenderDispatcher.class)
+ public abstract class EntityRenderDispatcherMixin {
+-    @Inject(
+-            method = "render(Lnet/minecraft/entity/Entity;DDDFFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+-            at = @At("HEAD"),
+-            cancellable = true
+-    )
+-    private void zeroentitytick$hideEveryEntity(Entity entity, double x, double y, double z,
+-            float yaw, float tickDelta, MatrixStack matrices,
+-            VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+-        if (ZeroEntityTick.HIDE_ALL_ENTITIES) {
+-            ci.cancel();
++    /** Earliest world-only cull point. GUI entity previews do not pass through here. */
++    @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
++    private <E extends Entity> void gambitcore$cull(E entity, Frustum frustum, double x, double y, double z,
++            CallbackInfoReturnable<Boolean> cir) {
++        Entity player = MinecraftClient.getInstance().player;
++        // Keep our own body (F5) and whatever we are riding.
++        if (player != null && (entity == player || entity.hasPassengerDeep(player))) return;
++        if (ZeroEntityTick.HIDE_ALL_ENTITIES
++                || (ZeroEntityTick.ITEM_RENDER_KILLER && entity instanceof ItemEntity)
++                || (ZeroEntityTick.XP_ORB_KILLER && entity instanceof ExperienceOrbEntity)) {
++            cir.setReturnValue(false);
+         }
+     }
++
++    // renderShadow is static, so the handler must be static too.
++    @Inject(method = "renderShadow", at = @At("HEAD"), cancellable = true)
++    private static void gambitcore$shadow(MatrixStack matrices, VertexConsumerProvider consumers, Entity entity,
++            float opacity, float tickDelta, WorldView world, float radius, CallbackInfo ci) {
++        if (ZeroEntityTick.ENTITY_SHADOW_KILLER) ci.cancel();
++    }
+ }
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/EntityShadowRenderKillerMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/EntityShadowRenderKillerMixin.java
+deleted file mode 100644
+index f369068..0000000
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/EntityShadowRenderKillerMixin.java
++++ /dev/null
+@@ -1,22 +0,0 @@
+-package dev.luzoree.zeroentitytick.mixin;
+-
+-import dev.luzoree.zeroentitytick.ZeroEntityTick;
+-import net.minecraft.client.render.entity.EntityRenderDispatcher;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+-
+-/**
+- * Entity ground shadows are rendered by a separate dispatcher path.
+- * Cancel that path as well as the main entity model render when Entity Render Killer is enabled.
+- */
+-@Mixin(EntityRenderDispatcher.class)
+-public abstract class EntityShadowRenderKillerMixin {
+-    @Inject(method = "renderShadow", at = @At("HEAD"), cancellable = true)
+-    private void gambitcore$disableEntityShadow(CallbackInfo ci) {
+-        if (ZeroEntityTick.HIDE_ALL_ENTITIES) {
+-            ci.cancel();
+-        }
+-    }
+-}
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/FogKillerMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/FogKillerMixin.java
+index 19d3247..dc89011 100644
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/FogKillerMixin.java
++++ b/src/main/java/dev/luzoree/zeroentitytick/mixin/FogKillerMixin.java
+@@ -22,7 +22,7 @@ public abstract class FogKillerMixin {
+     private static void gambitcore$removeVanillaFog(Camera camera, BackgroundRenderer.FogType fogType,
+             float viewDistance, boolean thickFog, float tickDelta, CallbackInfo ci) {
+         if (ZeroEntityTick.FOG_KILLER
+-                && !(ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE)) {
++                && !(ZeroEntityTick.shaderProtected())) {
+             // Push the fog end far beyond normal world distances instead of cancelling
+             // applyFog entirely, which could leave stale fog uniforms from the prior frame.
+             RenderSystem.setShaderFogStart(0.0F);
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/GameRendererMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/GameRendererMixin.java
+deleted file mode 100644
+index 1325116..0000000
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/GameRendererMixin.java
++++ /dev/null
+@@ -1,25 +0,0 @@
+-package dev.luzoree.zeroentitytick.mixin;
+-
+-import dev.luzoree.zeroentitytick.ZeroEntityTick;
+-import net.minecraft.client.render.Camera;
+-import net.minecraft.client.render.GameRenderer;
+-import net.minecraft.client.util.math.MatrixStack;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+-
+-@Mixin(GameRenderer.class)
+-public abstract class GameRendererMixin {
+-    @Inject(
+-            method = "renderHand(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/Camera;F)V",
+-            at = @At("HEAD"),
+-            cancellable = true
+-    )
+-    private void zeroentitytick$hideFirstPersonHand(MatrixStack matrices, Camera camera,
+-            float tickDelta, CallbackInfo ci) {
+-        if (ZeroEntityTick.HIDE_FIRST_PERSON_HAND) {
+-            ci.cancel();
+-        }
+-    }
+-}
+\ No newline at end of file
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/ItemRenderKillerMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/ItemRenderKillerMixin.java
+deleted file mode 100644
+index 3081a82..0000000
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/ItemRenderKillerMixin.java
++++ /dev/null
+@@ -1,22 +0,0 @@
+-package dev.luzoree.zeroentitytick.mixin;
+-
+-import dev.luzoree.zeroentitytick.ZeroEntityTick;
+-import net.minecraft.client.render.entity.EntityRenderDispatcher;
+-import net.minecraft.entity.Entity;
+-import net.minecraft.entity.ItemEntity;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+-
+-@Mixin(EntityRenderDispatcher.class)
+-public abstract class ItemRenderKillerMixin {
+-    @Inject(method = "render(Lnet/minecraft/entity/Entity;DDDFFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"), cancellable = true)
+-    private void gambitcore$hideDroppedItems(Entity entity, double x, double y, double z, float yaw, float tickDelta,
+-            net.minecraft.client.util.math.MatrixStack matrices,
+-            net.minecraft.client.render.VertexConsumerProvider consumers, int light, CallbackInfo ci) {
+-        if (ZeroEntityTick.ITEM_RENDER_KILLER && entity instanceof ItemEntity && !ZeroEntityTick.HIDE_ALL_ENTITIES) {
+-            ci.cancel();
+-        }
+-    }
+-}
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/LivingEntityRendererMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/LivingEntityRendererMixin.java
+index a4fb6c2..2ff4156 100644
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/LivingEntityRendererMixin.java
++++ b/src/main/java/dev/luzoree/zeroentitytick/mixin/LivingEntityRendererMixin.java
+@@ -20,7 +20,8 @@ public abstract class LivingEntityRendererMixin {
+     @SuppressWarnings({"rawtypes", "unchecked"})
+     private void gambitcore$skipLivingAnimateModel(EntityModel model, Entity entity,
+             float limbAngle, float limbDistance, float tickDelta) {
+-        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS) {
++        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS
++                || entity == net.minecraft.client.MinecraftClient.getInstance().player) {
+             model.animateModel(entity, limbAngle, limbDistance, tickDelta);
+         }
+     }
+@@ -35,7 +36,8 @@ public abstract class LivingEntityRendererMixin {
+     @SuppressWarnings({"rawtypes", "unchecked"})
+     private void gambitcore$skipLivingSetAngles(EntityModel model, Entity entity,
+             float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch) {
+-        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS) {
++        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS
++                || entity == net.minecraft.client.MinecraftClient.getInstance().player) {
+             model.setAngles(entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch);
+         }
+     }
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/MobEntityMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/MobEntityMixin.java
+deleted file mode 100644
+index 285fa17..0000000
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/MobEntityMixin.java
++++ /dev/null
+@@ -1,18 +0,0 @@
+-package dev.luzoree.zeroentitytick.mixin;
+-
+-import dev.luzoree.zeroentitytick.ZeroEntityTick;
+-import net.minecraft.entity.mob.MobEntity;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+-
+-@Mixin(MobEntity.class)
+-public abstract class MobEntityMixin {
+-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+-    private void zeroentitytick$stopMobTick(CallbackInfo ci) {
+-        if (ZeroEntityTick.DISABLE_MOB_TICKS) {
+-            ci.cancel();
+-        }
+-    }
+-}
+\ No newline at end of file
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/ShaderGuardClientMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/ShaderGuardClientMixin.java
+deleted file mode 100644
+index 9429fd7..0000000
+--- a/src/main/java/dev/luzoree/zeroentitytick/mixin/ShaderGuardClientMixin.java
++++ /dev/null
+@@ -1,35 +0,0 @@
+-package dev.luzoree.zeroentitytick.mixin;
+-
+-import dev.luzoree.zeroentitytick.ZeroEntityTick;
+-import net.fabricmc.loader.api.FabricLoader;
+-import net.minecraft.client.MinecraftClient;
+-import net.minecraft.client.option.GameOptions;
+-import net.minecraft.client.option.SimpleOption;
+-import org.spongepowered.asm.mixin.Final;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.Shadow;
+-import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+-
+-@Mixin(MinecraftClient.class)
+-public abstract class ShaderGuardClientMixin {
+-    @Shadow @Final public GameOptions options;
+-    private static int gambitcore$originalViewDistance = -1;
+-
+-    @Inject(method = "tick()V", at = @At("TAIL"))
+-    private void gambitcore$applySafeClientControls(CallbackInfo ci) {
+-        boolean iris = FabricLoader.getInstance().isModLoaded("iris");
+-        ZeroEntityTick.SHADER_ACTIVE = iris;
+-        boolean shaderProtected = ZeroEntityTick.SHADER_GUARD && iris;
+-
+-        SimpleOption<Integer> distance = options.getViewDistance();
+-        if (ZeroEntityTick.SMART_CHUNK_CONTROLLER) {
+-            if (gambitcore$originalViewDistance < 0) gambitcore$originalViewDistance = distance.getValue();
+-            if (distance.getValue() > 8) distance.setValue(8);
+-        } else if (gambitcore$originalViewDistance >= 0) {
+-            distance.setValue(gambitcore$originalViewDistance);
+-            gambitcore$originalViewDistance = -1;
+-        }
+-    }
+-}
+diff --git a/src/main/java/dev/luzoree/zeroentitytick/mixin/ViewDistanceMixin.java b/src/main/java/dev/luzoree/zeroentitytick/mixin/ViewDistanceMixin.java
+new file mode 100644
+index 0000000..97405d6
+--- /dev/null
++++ b/src/main/java/dev/luzoree/zeroentitytick/mixin/ViewDistanceMixin.java
+@@ -0,0 +1,17 @@
++package dev.luzoree.zeroentitytick.mixin;
++
++import dev.luzoree.zeroentitytick.ZeroEntityTick;
++import net.minecraft.client.option.GameOptions;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
