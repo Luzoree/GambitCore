@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/** Internal implementation class retained from the proven ZeroEntityTick base. Public identity is GambitCore. */
+/** Internal implementation class retained from the proven base. Public identity is GambitCore. */
 public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean DISABLE_MOB_TICKS = true;
     public static volatile boolean DISABLE_NON_PLAYER_ENTITY_TICKS = true;
@@ -24,10 +24,8 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean DISABLE_LIVING_ANIMATIONS = true;
     public static volatile boolean SMART_CHUNK_CONTROLLER = true;
     public static volatile boolean ITEM_RENDER_KILLER = true;
-    public static volatile boolean GUI_ANIMATION_KILLER = true;
-    public static volatile boolean FOG_CONTROLLER = false;
+    public static volatile boolean FOG_KILLER = true;
     public static volatile boolean SHADER_GUARD = true;
-    public static volatile boolean FPS_LIMIT_BYPASS = true;
     /** True when Iris is installed; this is presence detection, not active-pack detection. */
     public static volatile boolean SHADER_ACTIVE = false;
 
@@ -64,10 +62,10 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_LIVING_ANIMATIONS = Boolean.parseBoolean(properties.getProperty("disableLivingAnimations", "true"));
         SMART_CHUNK_CONTROLLER = Boolean.parseBoolean(properties.getProperty("smartChunkController", "true"));
         ITEM_RENDER_KILLER = Boolean.parseBoolean(properties.getProperty("itemRenderKiller", "true"));
-        GUI_ANIMATION_KILLER = Boolean.parseBoolean(properties.getProperty("guiAnimationKiller", "true"));
-        FOG_CONTROLLER = Boolean.parseBoolean(properties.getProperty("fogController", "false"));
+        // Migrate the old property key without losing an existing user's choice.
+        FOG_KILLER = Boolean.parseBoolean(properties.getProperty("fogKiller",
+                properties.getProperty("fogController", "true")));
         SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
-        FPS_LIMIT_BYPASS = Boolean.parseBoolean(properties.getProperty("fpsLimitBypass", "true"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -88,10 +86,8 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("disableLivingAnimations", Boolean.toString(DISABLE_LIVING_ANIMATIONS));
         properties.setProperty("smartChunkController", Boolean.toString(SMART_CHUNK_CONTROLLER));
         properties.setProperty("itemRenderKiller", Boolean.toString(ITEM_RENDER_KILLER));
-        properties.setProperty("guiAnimationKiller", Boolean.toString(GUI_ANIMATION_KILLER));
-        properties.setProperty("fogController", Boolean.toString(FOG_CONTROLLER));
+        properties.setProperty("fogKiller", Boolean.toString(FOG_KILLER));
         properties.setProperty("shaderGuard", Boolean.toString(SHADER_GUARD));
-        properties.setProperty("fpsLimitBypass", Boolean.toString(FPS_LIMIT_BYPASS));
 
         Path path = getConfigPath();
         try {
@@ -117,10 +113,8 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_LIVING_ANIMATIONS = true;
         SMART_CHUNK_CONTROLLER = true;
         ITEM_RENDER_KILLER = true;
-        GUI_ANIMATION_KILLER = true;
-        FOG_CONTROLLER = false;
+        FOG_KILLER = true;
         SHADER_GUARD = true;
-        FPS_LIMIT_BYPASS = true;
         saveConfig();
     }
 }
