@@ -27,6 +27,7 @@ jobs:
           cat gambitcore-fixes.patch gambitcore-fixes.part2.patch > /tmp/gambitcore-fixes-complete.patch
           git apply --check --exclude=src/main/resources/zeroentitytick.mixins.json --exclude=BUILD_STATUS.txt --exclude=.github/workflows/build.yml /tmp/gambitcore-fixes-complete.patch
           git apply --exclude=src/main/resources/zeroentitytick.mixins.json --exclude=BUILD_STATUS.txt --exclude=.github/workflows/build.yml /tmp/gambitcore-fixes-complete.patch
+          sed -i '/^+$/d' src/main/java/dev/luzoree/zeroentitytick/mixin/ViewDistanceMixin.java
           git checkout -- .github/workflows/build.yml
       - name: Build GambitCore
         run: gradle build --stacktrace
