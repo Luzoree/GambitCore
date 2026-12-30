@@ -131,7 +131,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         // Keep entities visible in Extreme; STFU COBRA additionally hides them.
         ZeroEntityTick.HIDE_ALL_ENTITIES = false;
         ZeroEntityTick.HIDE_BLOCK_ENTITIES = false;
-        ZeroEntityTick.HIDE_FIRST_PERSON_HAND = true;
+        ZeroEntityTick.HIDE_FIRST_PERSON_HAND = false;
         ZeroEntityTick.DISABLE_MUSIC = true;
         ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = true;
         ZeroEntityTick.SMART_CHUNK_CONTROLLER = true;
@@ -149,7 +149,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         ZeroEntityTick.DISABLE_NON_PLAYER_ENTITY_TICKS = true;
         ZeroEntityTick.HIDE_ALL_ENTITIES = true;
         ZeroEntityTick.HIDE_BLOCK_ENTITIES = true;
-        ZeroEntityTick.HIDE_FIRST_PERSON_HAND = true;
+        ZeroEntityTick.HIDE_FIRST_PERSON_HAND = false;
         ZeroEntityTick.DISABLE_MUSIC = true;
         ZeroEntityTick.DISABLE_LIVING_ANIMATIONS = true;
         ZeroEntityTick.SMART_CHUNK_CONTROLLER = true;
@@ -311,7 +311,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
                 x + 5, 139, MUTED);
         context.drawTextWithShadow(this.textRenderer, "BALANCED  /  keep more world visuals", x + 5, 198, MUTED);
         context.drawTextWithShadow(this.textRenderer, "EXTREME  /  disable more visual and tick work", x + 5, 212, MUTED);
-        context.drawTextWithShadow(this.textRenderer, "STFU COBRA  /  all available killers enabled", x + 5, 226, GREEN);
+        context.drawTextWithShadow(this.textRenderer, "STFU COBRA  /  entity visuals, shadows, dropped items and ticks disabled; hand preserved", x + 5, 226, GREEN);
     }
 
     private void drawRules(DrawContext context, int x) {
