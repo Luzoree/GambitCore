@@ -24,8 +24,9 @@ jobs:
           gradle-version: '8.6'
       - name: Apply reviewed Claude patch
         run: |
-          git apply --check --exclude=src/main/resources/zeroentitytick.mixins.json --exclude=BUILD_STATUS.txt --exclude=.github/workflows/build.yml gambitcore-fixes.patch
-          git apply --exclude=src/main/resources/zeroentitytick.mixins.json --exclude=BUILD_STATUS.txt --exclude=.github/workflows/build.yml gambitcore-fixes.patch
+          cat gambitcore-fixes.patch gambitcore-fixes.part2.patch > /tmp/gambitcore-fixes-complete.patch
+          git apply --check --exclude=src/main/resources/zeroentitytick.mixins.json --exclude=BUILD_STATUS.txt --exclude=.github/workflows/build.yml /tmp/gambitcore-fixes-complete.patch
+          git apply --exclude=src/main/resources/zeroentitytick.mixins.json --exclude=BUILD_STATUS.txt --exclude=.github/workflows/build.yml /tmp/gambitcore-fixes-complete.patch
           git checkout -- .github/workflows/build.yml
       - name: Build GambitCore
         run: gradle build --stacktrace
