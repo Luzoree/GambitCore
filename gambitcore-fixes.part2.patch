@@ -1,3 +1,4 @@
++
 +/** Caps the effective render distance without overwriting the saved option. */
 +@Mixin(GameOptions.class)
 +public abstract class ViewDistanceMixin {
