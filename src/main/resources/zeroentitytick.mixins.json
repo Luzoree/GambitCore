@@ -17,7 +17,8 @@
     "LivingEntityRendererMixin",
     "ItemRenderKillerMixin",
     "ShaderGuardClientMixin",
-    "FogKillerMixin"
+    "FogKillerMixin",
+    "EntityShadowRenderKillerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
