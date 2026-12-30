@@ -17,9 +17,7 @@
     "LivingEntityRendererMixin",
     "ItemRenderKillerMixin",
     "ShaderGuardClientMixin",
-    "VanillaFogControllerMixin",
-    "GuiAnimationKillerMixin",
-    "FpsUncapMixin"
+    "FogKillerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
