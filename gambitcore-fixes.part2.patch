@@ -1,4 +1,3 @@
-+
 +/** Caps the effective render distance without overwriting the saved option. */
 +@Mixin(GameOptions.class)
 +public abstract class ViewDistanceMixin {
@@ -70,30 +69,3 @@ index 5ad7122..65f06e0 100644
    "license": "MIT",
    "icon": "assets/zeroentitytick/icon.png",
    "environment": "client",
-diff --git a/src/main/resources/zeroentitytick.mixins.json b/src/main/resources/zeroentitytick.mixins.json
-index d38a7ce..f52ba4d 100644
---- a/src/main/resources/zeroentitytick.mixins.json
-+++ b/src/main/resources/zeroentitytick.mixins.json
-@@ -4,21 +4,16 @@
-   "package": "dev.luzoree.zeroentitytick.mixin",
-   "compatibilityLevel": "JAVA_17",
-   "client": [
--    "MobEntityMixin",
--    "WorldEntityTickMixin",
-     "EntityRenderDispatcherMixin",
-     "BlockEntityRenderDispatcherMixin",
-     "ParticleManagerMixin",
-     "WorldRendererMixin",
--    "GameRendererMixin",
-     "ClientWorldTickMixin",
-     "OptionsScreenMixin",
-     "MusicTrackerMixin",
-     "LivingEntityRendererMixin",
--    "ItemRenderKillerMixin",
--    "ShaderGuardClientMixin",
-     "FogKillerMixin",
--    "EntityShadowRenderKillerMixin"
-+    "ViewDistanceMixin"
-   ],
-   "injectors": {
-     "defaultRequire": 1
