@@ -189,8 +189,6 @@ public final class ZeroEntityTickConfigScreen extends Screen {
                 value -> ZeroEntityTick.HIDE_BLOCK_ENTITIES = value, x, y + gap, width);
         addToggle("SKY & CLOUDS KILLER", () -> ZeroEntityTick.DISABLE_SKY_AND_CLOUDS,
                 value -> ZeroEntityTick.DISABLE_SKY_AND_CLOUDS = value, x, y + gap * 2, width);
-        addToggle("FIRST-PERSON RENDER KILLER", () -> ZeroEntityTick.HIDE_FIRST_PERSON_HAND,
-                value -> ZeroEntityTick.HIDE_FIRST_PERSON_HAND = value, x, y + gap * 3, width);
     }
 
     private void addAnimationControls(int x, int width) {
