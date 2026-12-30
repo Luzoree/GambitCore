@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "dev.luzoree.zeroentitytick.mixin",
   "compatibilityLevel": "JAVA_17",
+  "refmap": "zeroentitytick-refmap.json",
   "client": [
     "MobEntityMixin",
     "WorldEntityTickMixin",
