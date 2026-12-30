@@ -2,6 +2,9 @@ name: Build GambitCore
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - gambitcore-integration-2026-12-30
 
 jobs:
   build:
