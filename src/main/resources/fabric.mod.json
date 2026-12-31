@@ -3,11 +3,11 @@
   "id": "gambitcore",
   "version": "${version}",
   "name": "GambitCore",
-  "description": "Aggressive, individually configurable FPS controls for Minecraft 1.20.1 Fabric.",
-  "authors": ["Luzoree"],
+  "description": "Aggressive single-player entity removal and FPS controls for Minecraft 1.20.1 Fabric.",
+  "authors": ["LYUBOMIR"],
   "license": "MIT",
   "icon": "assets/zeroentitytick/icon.png",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
     "main": ["dev.luzoree.zeroentitytick.ZeroEntityTick"]
   },
