@@ -34,6 +34,24 @@ public abstract class ServerWorldEntityPurgeMixin {
         }
     }
 
+    /**
+     * Guard the central insertion method as well: some spawn/load paths do not enter
+     * through spawnNewEntityAndPassengers. This closes those bypasses on 1.21.1.
+     */
+    @Inject(method = "addEntity(Lnet/minecraft/entity/Entity;)Z",
+            at = @At("HEAD"), cancellable = true)
+    private void gambitcore$rejectEntityInsertion(Entity entity,
+            CallbackInfoReturnable<Boolean> cir) {
+        if (entity instanceof ServerPlayerEntity) return;
+
+        boolean removeEntity = ZeroEntityTick.REMOVE_WORLD_ENTITIES
+                || (ZeroEntityTick.ITEM_RENDER_KILLER && entity instanceof ItemEntity);
+        if (removeEntity) {
+            entity.discard();
+            cir.setReturnValue(false);
+        }
+    }
+
     @Inject(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At("TAIL"))
     private void gambitcore$purgeLoadedEntities(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
         if (!ZeroEntityTick.REMOVE_WORLD_ENTITIES && !ZeroEntityTick.ITEM_RENDER_KILLER) return;
