@@ -13,7 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(WorldRenderer.class)
 public abstract class WorldRendererMixin {
-    @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
+    @Inject(
+            method = "renderWeather(Lnet/minecraft/client/render/LightmapTextureManager;FDDD)V",
+            at = @At("HEAD"),
+            cancellable = true
+    )
     private void gambitcore$disableWeather(LightmapTextureManager manager, float tickDelta,
             double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
         if (ZeroEntityTick.DISABLE_WEATHER_VISUALS) {
@@ -22,11 +26,11 @@ public abstract class WorldRendererMixin {
     }
 
     @Inject(
-            method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+            method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void gambitcore$disableSky(MatrixStack matrices, Matrix4f projectionMatrix,
+    private void gambitcore$disableSky(Matrix4f positionMatrix, Matrix4f projectionMatrix,
             float tickDelta, Camera camera, boolean thickFog, Runnable fogCallback, CallbackInfo ci) {
         boolean protectShader = ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE;
         if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS && !protectShader) {
@@ -37,12 +41,13 @@ public abstract class WorldRendererMixin {
     }
 
     @Inject(
-            method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FDDD)V",
+            method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void gambitcore$disableClouds(MatrixStack matrices, Matrix4f projectionMatrix,
-            float tickDelta, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
+    private void gambitcore$disableClouds(MatrixStack matrices, Matrix4f positionMatrix,
+            Matrix4f projectionMatrix, float tickDelta, double cameraX,
+            double cameraY, double cameraZ, CallbackInfo ci) {
         boolean protectShader = ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE;
         if (ZeroEntityTick.DISABLE_SKY_AND_CLOUDS && !protectShader) {
             ci.cancel();
