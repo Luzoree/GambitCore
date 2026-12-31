@@ -7,7 +7,7 @@
   "authors": ["LYUBOMIR"],
   "license": "MIT",
   "icon": "assets/zeroentitytick/icon.png",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
     "main": ["dev.luzoree.zeroentitytick.ZeroEntityTick"]
   },
