@@ -8,7 +8,7 @@ Target: Minecraft Java **1.21.1**, Fabric, Java 21. No Vulkan requirement.
 
 Open **Options > LYUBOMIR GAMBIT**. Settings are independent, presets are available, and changes save to `config/gambitcore.properties`.
 
-- **World Entity Delete:** rejects non-player entity insertion and purges already-loaded non-player entities in an integrated single-player world.
+- **World Entity Delete:** rejects non-player entity insertion immediately and sweeps pre-existing non-player entities every five server ticks in an integrated single-player world.
 - **Mob AI & Tick Killer:** stops vanilla mob AI and movement phases.
 - **Entity Tick Killer:** stops non-player entity tick processing.
 - **Entity Render Killer:** cancels vanilla entity rendering. The local player remains in the world; the first-person hand is not targeted by a GambitCore mixin.
