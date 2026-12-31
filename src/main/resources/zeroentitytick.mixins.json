@@ -4,6 +4,9 @@
   "package": "dev.luzoree.zeroentitytick.mixin",
   "compatibilityLevel": "JAVA_21",
   "refmap": "zeroentitytick-refmap.json",
+  "mixins": [
+    "ServerWorldEntityPurgeMixin"
+  ],
   "client": [
     "EntityRenderDispatcherMixin",
     "BlockEntityRenderDispatcherMixin",
@@ -13,7 +16,6 @@
     "WorldEntityTickMixin",
     "MobEntityMixin",
     "ItemRenderKillerMixin",
-    "ServerWorldEntityPurgeMixin",
     "OptionsScreenMixin",
     "MusicTrackerMixin",
     "LivingEntityRendererMixin",
