@@ -10,11 +10,18 @@
     "ParticleManagerMixin",
     "WorldRendererMixin",
     "ClientWorldTickMixin",
+    "WorldEntityTickMixin",
+    "MobEntityMixin",
+    "ItemRenderKillerMixin",
     "OptionsScreenMixin",
     "MusicTrackerMixin",
     "LivingEntityRendererMixin",
     "FogKillerMixin",
-    "ViewDistanceMixin"
+    "ViewDistanceMixin",
+    "ShaderGuardClientMixin"
+  ],
+  "server": [
+    "ServerWorldEntityPurgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
