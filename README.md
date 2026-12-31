@@ -21,6 +21,7 @@ Open **Options > LYUBOMIR GAMBIT**. Settings are independent, presets are availa
 - **Animation Killer:** skips selected vanilla living-entity model pose calculations; it is not a universal animation switch for third-party renderers.
 - **Audio Killer:** stops Minecraft soundtrack playback; it does not mute ordinary sound effects.
 - **Smart Chunk Controller:** caps effective view distance at 2 chunks without rewriting the saved slider value.
+- **STFU COBRA Mode:** a distinct ultra-aggressive preset that enables the full entity/render purge and forces effective view distance to 1 chunk without changing the saved slider.
 - **Shader Guard:** queries Iris' API for active shader-pack state. It does not rewrite Iris' shader pipeline.
 
 ## Rendering and GPU strategy
@@ -33,6 +34,7 @@ GambitCore removes unnecessary vanilla render work and avoids scheduling the ent
 - This is an extreme visual/gameplay configuration, not a survival-friendly setup. Entity deletion removes mobs, dropped items, XP orbs, vehicles, projectiles, and other non-player entities.
 - The local player is exempt from entity deletion and non-player tick suppression. The first-person hand hook has been removed entirely to protect the hand.
 - Third-party mods with custom render/tick paths may bypass vanilla hooks.
+- Shader Guard protects vanilla entity, block-entity, particle, animation, fog, weather, sky, cloud, and outline render paths from GambitCore render-cancellation features while Iris reports an active shader pack. Entity simulation/deletion controls remain independent.
 - Iris compatibility is guarded, not certified across every shader pack or renderer combination.
 - A successful CI build verifies compilation, configured Mixin targets, and JAR packaging. It does **not** replace a real Minecraft 1.21.1 launch/runtime test.
 - No fixed FPS gain is promised. Results depend on device, GPU driver, world, resolution, renderer, shader pack, and settings.
