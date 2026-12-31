@@ -27,7 +27,7 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean ITEM_RENDER_KILLER = true;
     public static volatile boolean FOG_KILLER = true;
     public static volatile boolean SHADER_GUARD = true;
-    /** True when Iris is installed; this is presence detection, not active-pack detection. */
+    /** True only when Iris reports an active shader pack. */
     public static volatile boolean SHADER_ACTIVE = false;
 
     private static Path getConfigPath() {
