@@ -15,7 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ViewDistanceMixin {
     @Inject(method = "getClampedViewDistance()I", at = @At("RETURN"), cancellable = true)
     private void gambitcore$capEffectiveViewDistance(CallbackInfoReturnable<Integer> cir) {
-        if (ZeroEntityTick.SMART_CHUNK_CONTROLLER && cir.getReturnValue() > 2) {
+        if (ZeroEntityTick.STFU_COBRA_MODE && cir.getReturnValue() > 1) {
+            cir.setReturnValue(1);
+        } else if (ZeroEntityTick.SMART_CHUNK_CONTROLLER && cir.getReturnValue() > 2) {
             cir.setReturnValue(2);
         }
     }
