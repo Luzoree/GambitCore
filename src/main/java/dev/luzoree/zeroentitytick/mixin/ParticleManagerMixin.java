@@ -22,7 +22,7 @@ public abstract class ParticleManagerMixin {
     private void gambitcore$disableParticleCreation(ParticleEffect parameters,
             double x, double y, double z, double velocityX, double velocityY, double velocityZ,
             CallbackInfoReturnable<Particle> cir) {
-        if (ZeroEntityTick.DISABLE_PARTICLES) {
+        if (ZeroEntityTick.DISABLE_PARTICLES && !ZeroEntityTick.shouldProtectShaderRendering()) {
             cir.setReturnValue(null);
         }
     }
@@ -33,7 +33,7 @@ public abstract class ParticleManagerMixin {
             cancellable = true
     )
     private void gambitcore$rejectExistingParticle(Particle particle, CallbackInfo ci) {
-        if (ZeroEntityTick.DISABLE_PARTICLES) {
+        if (ZeroEntityTick.DISABLE_PARTICLES && !ZeroEntityTick.shouldProtectShaderRendering()) {
             ci.cancel();
         }
     }
@@ -45,7 +45,7 @@ public abstract class ParticleManagerMixin {
     )
     private void gambitcore$skipParticleRendering(LightmapTextureManager lightmapTextureManager,
             Camera camera, float tickDelta, CallbackInfo ci) {
-        if (ZeroEntityTick.DISABLE_PARTICLES) {
+        if (ZeroEntityTick.DISABLE_PARTICLES && !ZeroEntityTick.shouldProtectShaderRendering()) {
             ci.cancel();
         }
     }
