@@ -59,7 +59,8 @@ public final class ZeroEntityTick implements ModInitializer {
         HIDE_ALL_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideAllEntities", "true"));
         HIDE_BLOCK_ENTITIES = Boolean.parseBoolean(properties.getProperty("hideBlockEntities", "true"));
         DISABLE_SKY_AND_CLOUDS = Boolean.parseBoolean(properties.getProperty("disableSkyAndClouds", "true"));
-        // Hard-locked off: the first-person arm must never be disabled by config.\n        HIDE_FIRST_PERSON_HAND = false;
+        // Hard-locked off: the first-person arm must never be disabled by config.
+        HIDE_FIRST_PERSON_HAND = false;
         DISABLE_MUSIC = Boolean.parseBoolean(properties.getProperty("disableMusic", "true"));
         DISABLE_LIVING_ANIMATIONS = Boolean.parseBoolean(properties.getProperty("disableLivingAnimations", "true"));
         SMART_CHUNK_CONTROLLER = Boolean.parseBoolean(properties.getProperty("smartChunkController", "true"));
