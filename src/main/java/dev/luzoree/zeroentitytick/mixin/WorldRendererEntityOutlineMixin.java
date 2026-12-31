@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class WorldRendererEntityOutlineMixin {
     @Inject(method = "canDrawEntityOutlines()Z", at = @At("HEAD"), cancellable = true)
     private void gambitcore$skipUnusedEntityOutlinePass(CallbackInfoReturnable<Boolean> cir) {
-        if (ZeroEntityTick.HIDE_ALL_ENTITIES) {
+        if (ZeroEntityTick.HIDE_ALL_ENTITIES && !ZeroEntityTick.shouldProtectShaderRendering()) {
             cir.setReturnValue(false);
         }
     }
