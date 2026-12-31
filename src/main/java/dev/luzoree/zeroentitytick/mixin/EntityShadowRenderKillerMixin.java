@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityShadowRenderKillerMixin {
     @Inject(method = "renderShadow", at = @At("HEAD"), cancellable = true)
-    private void gambitcore$disableEntityShadow(CallbackInfo ci) {
+    private static void gambitcore$disableEntityShadow(CallbackInfo ci) {
         if (ZeroEntityTick.HIDE_ALL_ENTITIES) {
             ci.cancel();
         }
