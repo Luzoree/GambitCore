@@ -15,7 +15,8 @@ public abstract class ItemRenderKillerMixin {
     private void gambitcore$hideDroppedItems(Entity entity, double x, double y, double z, float yaw, float tickDelta,
             net.minecraft.client.util.math.MatrixStack matrices,
             net.minecraft.client.render.VertexConsumerProvider consumers, int light, CallbackInfo ci) {
-        if (ZeroEntityTick.ITEM_RENDER_KILLER && entity instanceof ItemEntity && !ZeroEntityTick.HIDE_ALL_ENTITIES) {
+        if (ZeroEntityTick.ITEM_RENDER_KILLER && entity instanceof ItemEntity && !ZeroEntityTick.HIDE_ALL_ENTITIES
+                && !ZeroEntityTick.shouldProtectShaderRendering()) {
             ci.cancel();
         }
     }
