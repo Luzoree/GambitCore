@@ -20,7 +20,7 @@ public abstract class EntityRenderDispatcherMixin {
     private void zeroentitytick$hideEveryEntity(Entity entity, double x, double y, double z,
             float yaw, float tickDelta, MatrixStack matrices,
             VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
-        if (ZeroEntityTick.HIDE_ALL_ENTITIES) {
+        if (ZeroEntityTick.HIDE_ALL_ENTITIES && !ZeroEntityTick.shouldProtectShaderRendering()) {
             ci.cancel();
         }
     }
