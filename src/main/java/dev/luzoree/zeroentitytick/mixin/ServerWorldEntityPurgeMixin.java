@@ -59,20 +59,23 @@ public abstract class ServerWorldEntityPurgeMixin {
         if (!ZeroEntityTick.REMOVE_WORLD_ENTITIES && !ZeroEntityTick.ITEM_RENDER_KILLER) return;
 
         ServerWorld world = (ServerWorld) (Object) this;
-        List<Entity> purge = new ArrayList<>();
+        List<Entity> purge = null;
         for (Entity entity : world.iterateEntities()) {
             if (entity instanceof ServerPlayerEntity) continue;
 
             if (ZeroEntityTick.REMOVE_WORLD_ENTITIES
                     || (ZeroEntityTick.ITEM_RENDER_KILLER && entity instanceof ItemEntity)) {
+                if (purge == null) purge = new ArrayList<>();
                 purge.add(entity);
             }
         }
 
         // Remove after traversal so the entity manager's backing collection is not
-        // mutated while its iterator is active.
-        for (Entity entity : purge) {
-            entity.discard();
+        // mutated while its iterator is active. Avoid allocating when no purge is needed.
+        if (purge != null) {
+            for (Entity entity : purge) {
+                entity.discard();
+            }
         }
     }
 }
