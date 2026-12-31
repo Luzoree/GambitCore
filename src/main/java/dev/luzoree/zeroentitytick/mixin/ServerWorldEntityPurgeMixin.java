@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -57,13 +59,20 @@ public abstract class ServerWorldEntityPurgeMixin {
         if (!ZeroEntityTick.REMOVE_WORLD_ENTITIES && !ZeroEntityTick.ITEM_RENDER_KILLER) return;
 
         ServerWorld world = (ServerWorld) (Object) this;
+        List<Entity> purge = new ArrayList<>();
         for (Entity entity : world.iterateEntities()) {
             if (entity instanceof ServerPlayerEntity) continue;
 
             if (ZeroEntityTick.REMOVE_WORLD_ENTITIES
                     || (ZeroEntityTick.ITEM_RENDER_KILLER && entity instanceof ItemEntity)) {
-                entity.discard();
+                purge.add(entity);
             }
+        }
+
+        // Remove after traversal so the entity manager's backing collection is not
+        // mutated while its iterator is active.
+        for (Entity entity : purge) {
+            entity.discard();
         }
     }
 }
