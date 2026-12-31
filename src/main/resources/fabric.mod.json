@@ -3,7 +3,7 @@
   "id": "gambitcore",
   "version": "${version}",
   "name": "GambitCore",
-  "description": "Aggressive single-player entity removal and FPS controls for Minecraft 1.20.1 Fabric.",
+  "description": "Aggressive single-player entity removal and performance controls for Minecraft 1.21.1 Fabric.",
   "authors": ["LYUBOMIR"],
   "license": "MIT",
   "icon": "assets/zeroentitytick/icon.png",
@@ -13,8 +13,8 @@
   },
   "mixins": ["zeroentitytick.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.15.11",
-    "minecraft": "1.20.1",
-    "java": ">=17"
+    "fabricloader": ">=0.16.7",
+    "minecraft": "1.21.1",
+    "java": ">=21"
   }
 }
