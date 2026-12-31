@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "zeroentitytick-refmap.json",
   "mixins": [
-    "ServerWorldEntityPurgeMixin"
+    "ServerWorldEntityPurgeMixin",
+    "WorldEntityTickMixin",
+    "MobEntityMixin"
   ],
   "client": [
     "EntityRenderDispatcherMixin",
@@ -14,8 +16,6 @@
     "ParticleManagerMixin",
     "WorldRendererMixin",
     "ClientWorldTickMixin",
-    "WorldEntityTickMixin",
-    "MobEntityMixin",
     "ItemRenderKillerMixin",
     "OptionsScreenMixin",
     "MusicTrackerMixin",
