@@ -244,7 +244,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
             drawDashboard(context, mainX);
         } else if (tab == 4) {
             drawInfo(context, mainX, 105, "SHADER PROTECTION",
-                    "Iris presence is detected; active-pack status is not inferred.",
+                    "Active shader-pack state is queried through the Iris API.",
                     "Shader Guard avoids selected vanilla visual overrides.");
         } else if (tab == 3) {
             drawInfo(context, mainX, 105, "VANILLA MODEL ANIMATION",
@@ -255,9 +255,14 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         } else {
             context.drawTextWithShadow(this.textRenderer,
                     "ON = selected GambitCore feature enabled.", mainX + 5, 96, MUTED);
-            if (tab == 5) context.drawTextWithShadow(this.textRenderer,
-                    "Iris detected: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES" : "NO"),
-                    mainX + 5, this.height - 48, MUTED);
+            if (tab == 5) {
+                context.drawTextWithShadow(this.textRenderer,
+                        "Shader pack active: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES" : "NO"),
+                        mainX + 5, this.height - 62, MUTED);
+                context.drawTextWithShadow(this.textRenderer,
+                        "Smart Chunk caps effective view distance at 2 chunks.",
+                        mainX + 5, this.height - 48, MUTED);
+            }
             context.drawTextWithShadow(this.textRenderer,
                     "Settings autosave automatically.", mainX + 5, this.height - 37, MUTED);
         }
