@@ -20,7 +20,7 @@ public abstract class LivingEntityRendererMixin {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void gambitcore$skipLivingAnimateModel(EntityModel model, Entity entity,
             float limbAngle, float limbDistance, float tickDelta) {
-        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS) {
+        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS || ZeroEntityTick.shouldProtectShaderRendering()) {
             model.animateModel(entity, limbAngle, limbDistance, tickDelta);
         }
     }
@@ -35,7 +35,7 @@ public abstract class LivingEntityRendererMixin {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void gambitcore$skipLivingSetAngles(EntityModel model, Entity entity,
             float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch) {
-        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS) {
+        if (!ZeroEntityTick.DISABLE_LIVING_ANIMATIONS || ZeroEntityTick.shouldProtectShaderRendering()) {
             model.setAngles(entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch);
         }
     }
