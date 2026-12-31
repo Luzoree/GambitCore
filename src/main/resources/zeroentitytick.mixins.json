@@ -22,7 +22,8 @@
     "LivingEntityRendererMixin",
     "FogKillerMixin",
     "ViewDistanceMixin",
-    "ShaderGuardClientMixin"
+    "ShaderGuardClientMixin",
+    "WorldRendererEntityOutlineMixin"
   ],
   "injectors": {
     "defaultRequire": 1
