@@ -29,6 +29,13 @@ public final class ZeroEntityTick implements ModInitializer {
     public static volatile boolean SHADER_GUARD = true;
     /** True only when Iris reports an active shader pack. */
     public static volatile boolean SHADER_ACTIVE = false;
+    /** Dedicated ultra-low view-distance profile used only by STFU COBRA mode. */
+    public static volatile boolean STFU_COBRA_MODE = false;
+
+    /** Rendering-only shader guard; simulation/entity-kill switches remain independent. */
+    public static boolean shouldProtectShaderRendering() {
+        return SHADER_GUARD && SHADER_ACTIVE;
+    }
 
     private static Path getConfigPath() {
         return FabricLoader.getInstance().getConfigDir().resolve("gambitcore.properties");
@@ -68,6 +75,7 @@ public final class ZeroEntityTick implements ModInitializer {
         FOG_KILLER = Boolean.parseBoolean(properties.getProperty("fogKiller",
                 properties.getProperty("fogController", "true")));
         SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
+        STFU_COBRA_MODE = Boolean.parseBoolean(properties.getProperty("stfuCobraMode", "false"));
 
         if (!Files.exists(path)) {
             saveConfig();
@@ -91,6 +99,7 @@ public final class ZeroEntityTick implements ModInitializer {
         properties.setProperty("itemRenderKiller", Boolean.toString(ITEM_RENDER_KILLER));
         properties.setProperty("fogKiller", Boolean.toString(FOG_KILLER));
         properties.setProperty("shaderGuard", Boolean.toString(SHADER_GUARD));
+        properties.setProperty("stfuCobraMode", Boolean.toString(STFU_COBRA_MODE));
 
         Path path = getConfigPath();
         try {
@@ -119,6 +128,7 @@ public final class ZeroEntityTick implements ModInitializer {
         ITEM_RENDER_KILLER = true;
         FOG_KILLER = true;
         SHADER_GUARD = true;
+        STFU_COBRA_MODE = false;
         saveConfig();
     }
 }
