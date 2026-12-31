@@ -244,8 +244,8 @@ public final class ZeroEntityTickConfigScreen extends Screen {
             drawDashboard(context, mainX);
         } else if (tab == 4) {
             drawInfo(context, mainX, 105, "SHADER PROTECTION",
-                    "Active shader-pack state is queried through the Iris API.",
-                    "Shader Guard avoids selected vanilla visual overrides.");
+                    "Active shader pack: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES" : "NO"),
+                    "Iris API state is checked; shader pipeline is not rewritten.");
         } else if (tab == 3) {
             drawInfo(context, mainX, 105, "VANILLA MODEL ANIMATION",
                     "Skips selected vanilla living-entity pose calculations.",
