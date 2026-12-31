@@ -13,15 +13,13 @@
     "WorldEntityTickMixin",
     "MobEntityMixin",
     "ItemRenderKillerMixin",
+    "ServerWorldEntityPurgeMixin",
     "OptionsScreenMixin",
     "MusicTrackerMixin",
     "LivingEntityRendererMixin",
     "FogKillerMixin",
     "ViewDistanceMixin",
     "ShaderGuardClientMixin"
-  ],
-  "server": [
-    "ServerWorldEntityPurgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
