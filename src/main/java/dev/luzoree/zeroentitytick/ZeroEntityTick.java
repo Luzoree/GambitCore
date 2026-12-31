@@ -12,6 +12,7 @@ import java.util.Properties;
 
 /** Internal implementation class retained from the proven base. Public identity is GambitCore. */
 public final class ZeroEntityTick implements ModInitializer {
+    public static volatile boolean REMOVE_WORLD_ENTITIES = true;
     public static volatile boolean DISABLE_MOB_TICKS = true;
     public static volatile boolean DISABLE_NON_PLAYER_ENTITY_TICKS = true;
     public static volatile boolean HIDE_ALL_ENTITIES = true;
@@ -50,6 +51,7 @@ public final class ZeroEntityTick implements ModInitializer {
             }
         }
 
+        REMOVE_WORLD_ENTITIES = Boolean.parseBoolean(properties.getProperty("removeWorldEntities", "true"));
         DISABLE_PARTICLES = Boolean.parseBoolean(properties.getProperty("disableParticles", "true"));
         DISABLE_WEATHER_VISUALS = Boolean.parseBoolean(properties.getProperty("disableWeatherVisuals", "true"));
         DISABLE_MOB_TICKS = Boolean.parseBoolean(properties.getProperty("disableMobTicks", "true"));
@@ -62,7 +64,6 @@ public final class ZeroEntityTick implements ModInitializer {
         DISABLE_LIVING_ANIMATIONS = Boolean.parseBoolean(properties.getProperty("disableLivingAnimations", "true"));
         SMART_CHUNK_CONTROLLER = Boolean.parseBoolean(properties.getProperty("smartChunkController", "true"));
         ITEM_RENDER_KILLER = Boolean.parseBoolean(properties.getProperty("itemRenderKiller", "true"));
-        // Migrate the old property key without losing an existing user's choice.
         FOG_KILLER = Boolean.parseBoolean(properties.getProperty("fogKiller",
                 properties.getProperty("fogController", "true")));
         SHADER_GUARD = Boolean.parseBoolean(properties.getProperty("shaderGuard", "true"));
@@ -74,6 +75,7 @@ public final class ZeroEntityTick implements ModInitializer {
 
     public static synchronized void saveConfig() {
         Properties properties = new Properties();
+        properties.setProperty("removeWorldEntities", Boolean.toString(REMOVE_WORLD_ENTITIES));
         properties.setProperty("disableParticles", Boolean.toString(DISABLE_PARTICLES));
         properties.setProperty("disableWeatherVisuals", Boolean.toString(DISABLE_WEATHER_VISUALS));
         properties.setProperty("disableMobTicks", Boolean.toString(DISABLE_MOB_TICKS));
@@ -101,6 +103,7 @@ public final class ZeroEntityTick implements ModInitializer {
     }
 
     public static synchronized void resetDefaults() {
+        REMOVE_WORLD_ENTITIES = true;
         DISABLE_MOB_TICKS = true;
         DISABLE_NON_PLAYER_ENTITY_TICKS = true;
         HIDE_ALL_ENTITIES = true;
