@@ -8,6 +8,10 @@ on:
       - gambitcore-killer-glass-dev-2026-12-31
       - gambitcore-1.21.1-rendering-lab
 
+concurrency:
+  group: gambitcore-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
