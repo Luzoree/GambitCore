@@ -20,7 +20,7 @@ public abstract class BlockEntityRenderDispatcherMixin {
     private <E extends BlockEntity> void gambitcore$hideBlockEntity(E blockEntity,
             MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay,
             CallbackInfoReturnable<Boolean> cir) {
-        if (ZeroEntityTick.HIDE_BLOCK_ENTITIES) {
+        if (ZeroEntityTick.HIDE_BLOCK_ENTITIES && !ZeroEntityTick.shouldProtectShaderRendering()) {
             cir.setReturnValue(false);
         }
     }
