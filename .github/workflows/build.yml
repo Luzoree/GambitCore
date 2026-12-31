@@ -24,8 +24,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - name: Build GambitCore
-        run: gradle build --stacktrace
+      - name: Build GambitCore and reject unresolved Mixin targets
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle build --stacktrace 2>&1 | tee build/mixin-build.log
+          if grep -F "Cannot find target method" build/mixin-build.log; then
+            echo "Mixin target validation failed."
+            exit 1
+          fi
       - name: Verify JAR
         run: python3 .github/verify_jar.py
       - name: Upload verified JAR
