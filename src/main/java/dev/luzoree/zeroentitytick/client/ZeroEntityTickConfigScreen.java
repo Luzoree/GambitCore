@@ -112,6 +112,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         ZeroEntityTick.ITEM_RENDER_KILLER = false;
         ZeroEntityTick.FOG_KILLER = false;
         ZeroEntityTick.SHADER_GUARD = true;
+        ZeroEntityTick.STFU_COBRA_MODE = false;
         saveAndRefresh();
     }
 
@@ -131,11 +132,15 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         ZeroEntityTick.ITEM_RENDER_KILLER = true;
         ZeroEntityTick.FOG_KILLER = true;
         ZeroEntityTick.SHADER_GUARD = true;
+        ZeroEntityTick.STFU_COBRA_MODE = false;
         saveAndRefresh();
     }
 
     private void applyStfuCobra() {
         applyExtreme();
+        ZeroEntityTick.STFU_COBRA_MODE = true;
+        ZeroEntityTick.SMART_CHUNK_CONTROLLER = true;
+        saveAndRefresh();
     }
 
     private void saveAndRefresh() {
@@ -260,7 +265,9 @@ public final class ZeroEntityTickConfigScreen extends Screen {
                         "Shader pack active: " + (ZeroEntityTick.SHADER_ACTIVE ? "YES" : "NO"),
                         mainX + 5, this.height - 62, MUTED);
                 context.drawTextWithShadow(this.textRenderer,
-                        "Smart Chunk caps effective view distance at 2 chunks.",
+                        ZeroEntityTick.STFU_COBRA_MODE
+                                ? "STFU COBRA forces effective view distance to 1 chunk."
+                                : "Smart Chunk caps effective view distance at 2 chunks.",
                         mainX + 5, this.height - 48, MUTED);
             }
             context.drawTextWithShadow(this.textRenderer,
@@ -285,7 +292,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
                 x + 5, 139, MUTED);
         context.drawTextWithShadow(this.textRenderer, "BALANCED  /  keep world entities", x + 5, 198, MUTED);
         context.drawTextWithShadow(this.textRenderer, "EXTREME  /  delete entities and stop tick work", x + 5, 212, WHITE);
-        context.drawTextWithShadow(this.textRenderer, "STFU COBRA  /  entity purge + no entity rendering; hand protected", x + 5, 226, GREEN);
+        context.drawTextWithShadow(this.textRenderer, "STFU COBRA  /  full purge + 1-chunk render distance; hand protected", x + 5, 226, GREEN);
     }
 
     private void drawRules(DrawContext context, int x) {
