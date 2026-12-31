@@ -22,6 +22,8 @@ import java.util.function.BooleanSupplier;
  */
 @Mixin(ServerWorld.class)
 public abstract class ServerWorldEntityPurgeMixin {
+    /** Throttle the fallback sweep; spawn/insertion guards still reject new entities immediately. */
+    private int gambitcore$purgeCooldown;
     @Inject(method = "spawnNewEntityAndPassengers(Lnet/minecraft/entity/Entity;)Z",
             at = @At("HEAD"), cancellable = true)
     private void gambitcore$rejectUnwantedEntitySpawns(Entity entity,
@@ -57,6 +59,10 @@ public abstract class ServerWorldEntityPurgeMixin {
     @Inject(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At("TAIL"))
     private void gambitcore$purgeLoadedEntities(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
         if (!ZeroEntityTick.REMOVE_WORLD_ENTITIES && !ZeroEntityTick.ITEM_RENDER_KILLER) return;
+        // Spawn and insertion hooks are immediate, so a fallback sweep every five server
+        // ticks is enough to clean pre-existing entities without scanning the world 20x/sec.
+        if (gambitcore$purgeCooldown-- > 0) return;
+        gambitcore$purgeCooldown = 5;
 
         ServerWorld world = (ServerWorld) (Object) this;
         List<Entity> purge = null;
