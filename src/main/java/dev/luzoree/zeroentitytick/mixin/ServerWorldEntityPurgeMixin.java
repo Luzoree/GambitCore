@@ -35,7 +35,7 @@ public abstract class ServerWorldEntityPurgeMixin {
         if (!ZeroEntityTick.REMOVE_WORLD_ENTITIES) return;
 
         ServerWorld world = (ServerWorld) (Object) this;
-        // Snapshotting avoids modifying the live iteration while discarding entities.
+        // Discard marks entities for removal without invoking death or loot-drop logic.
         for (Entity entity : world.iterateEntities()) {
             if (!(entity instanceof ServerPlayerEntity)) {
                 entity.discard();
