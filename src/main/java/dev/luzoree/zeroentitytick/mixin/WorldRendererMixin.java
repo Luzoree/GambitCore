@@ -20,7 +20,8 @@ public abstract class WorldRendererMixin {
     )
     private void gambitcore$disableWeather(LightmapTextureManager manager, float tickDelta,
             double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
-        if (ZeroEntityTick.DISABLE_WEATHER_VISUALS) {
+        boolean protectShader = ZeroEntityTick.SHADER_GUARD && ZeroEntityTick.SHADER_ACTIVE;
+        if (ZeroEntityTick.DISABLE_WEATHER_VISUALS && !protectShader) {
             ci.cancel();
         }
     }
