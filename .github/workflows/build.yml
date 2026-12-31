@@ -32,6 +32,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          mkdir -p build
           gradle build --stacktrace 2>&1 | tee build/mixin-build.log
           if grep -F "Cannot find target method" build/mixin-build.log; then
             echo "Mixin target validation failed."
