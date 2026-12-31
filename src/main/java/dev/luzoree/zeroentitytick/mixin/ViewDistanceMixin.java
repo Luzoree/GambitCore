@@ -7,13 +7,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Caps effective render distance without changing the user's saved slider value. */
+/**
+ * Caps effective render distance for the mobile max-FPS profile without rewriting
+ * the user's saved slider value. The target is intentionally 2 chunks.
+ */
 @Mixin(GameOptions.class)
 public abstract class ViewDistanceMixin {
-    @Inject(method = "getClampedViewDistance", at = @At("RETURN"), cancellable = true)
-    private void gambitcore$capViewDistance(CallbackInfoReturnable<Integer> cir) {
-        if (ZeroEntityTick.SMART_CHUNK_CONTROLLER && cir.getReturnValue() > 8) {
-            cir.setReturnValue(8);
+    @Inject(method = "getClampedViewDistance()I", at = @At("RETURN"), cancellable = true)
+    private void gambitcore$capEffectiveViewDistance(CallbackInfoReturnable<Integer> cir) {
+        if (ZeroEntityTick.SMART_CHUNK_CONTROLLER && cir.getReturnValue() > 2) {
+            cir.setReturnValue(2);
         }
     }
 }
