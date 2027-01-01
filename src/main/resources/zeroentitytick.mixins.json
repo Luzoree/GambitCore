@@ -10,6 +10,7 @@
     "MobEntityMixin"
   ],
   "client": [
+    "MinecraftClientOverlayMixin",
     "EntityRenderDispatcherMixin",
     "EntityShadowRenderKillerMixin",
     "BlockEntityRenderDispatcherMixin",
