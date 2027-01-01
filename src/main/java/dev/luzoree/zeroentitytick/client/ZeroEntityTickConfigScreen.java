@@ -11,14 +11,14 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * Lightweight alien-green control center. Translucent layered panels are used instead
- * of an expensive blur pass so the interface remains suitable for low-end mobile GPUs.
+ * Gameplay overlay control center. Uses Minecraft's screen-background blur and restrained
+ * translucent glass surfaces; the overlay does not pause the integrated world.
  */
 public final class ZeroEntityTickConfigScreen extends Screen {
-    private static final int BG = 0xE6050907;
-    private static final int PANEL = 0xB90B1510;
-    private static final int PANEL_ALT = 0xC4102019;
-    private static final int GLASS_EDGE = 0x8063F77A;
+    private static final int BG = 0x00000000;
+    private static final int PANEL = 0x5630503A;
+    private static final int PANEL_ALT = 0x4830503A;
+    private static final int GLASS_EDGE = 0xA063F77A;
     private static final int GREEN = 0xFF63F77A;
     private static final int GREEN_DARK = 0xFF245B32;
     private static final int GREEN_DEEP = 0xFF102B19;
@@ -215,11 +215,13 @@ public final class ZeroEntityTickConfigScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, this.width, this.height, BG);
+        // Vanilla in-game screen background applies Minecraft's configured blur pass.
+        // Do not paint an opaque full-screen layer: the live world must remain visible.
+        this.renderBackground(context, mouseX, mouseY, delta);
         int sidebar = Math.min(122, Math.max(94, this.width / 3));
         int mainX = sidebar + 12;
 
-        // Layered translucent glass panels; deliberately no costly full-screen blur.
+        // Glass surfaces are drawn after the vanilla blur, with a thin aligned edge.
         context.fill(0, 0, this.width, 64, PANEL);
         context.fill(1, 1, this.width - 1, 63, GLASS_EDGE);
         context.getMatrices().push();
@@ -311,6 +313,9 @@ public final class ZeroEntityTickConfigScreen extends Screen {
         context.drawTextWithShadow(this.textRenderer, line1, x + 5, y + 24, WHITE);
         context.drawTextWithShadow(this.textRenderer, line2, x + 5, y + 47, MUTED);
     }
+
+    @Override
+    public boolean shouldPause() { return false; }
 
     @Override
     public void close() { this.client.setScreen(this.parent); }
