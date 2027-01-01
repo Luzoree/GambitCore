@@ -24,6 +24,5 @@ public abstract class MinecraftClientOverlayMixin {
         gambitcore$f8WasDown = down;
     }
 
-    @Unique
     private static boolean gambitcore$f8WasDown;
 }
