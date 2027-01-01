@@ -273,7 +273,7 @@ public final class ZeroEntityTickConfigScreen extends Screen {
                         mainX + 5, this.height - 48, MUTED);
             }
             context.drawTextWithShadow(this.textRenderer,
-                    "Settings autosave automatically.", mainX + 5, this.height - 37, MUTED);
+                    "F8 toggles this live gameplay overlay. Settings autosave automatically.", mainX + 5, this.height - 37, MUTED);
         }
 
         super.render(context, mouseX, mouseY, delta);
